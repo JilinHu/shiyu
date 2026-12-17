@@ -4,17 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#faf9f5">
-  <meta name="description" content="每天两首经典古诗词。对照原文读白话，查字词，品诗意，找一句可以在生活中念出的诗。">
+  <meta name="description" content="每天读两首经典诗词。点读原文字词，对照白话，品味诗意，找一句可以在生活中念出的诗。">
   <title>诗遇 · 每日两首古诗词</title>
   <link rel="icon" href="seal.svg" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff2" href="fonts/brush.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="fonts/verse.woff2" crossorigin>
   <link rel="preload" as="image" href="art/panorama.webp">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="poems.js"></script>
-  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer src="poems.js?v=2"></script>
+  <script defer src="app.js?v=2"></script>
 </head>
 <body>
+<div id="home">
 <header>
   <div class="head-row wrap">
     <button class="brand" data-action="today" aria-label="诗遇，返回今日"><img src="seal.svg" width="36" height="36" alt="">诗遇</button>
@@ -29,7 +30,7 @@
 <main>
   <div class="scenery">
     <div class="heading">
-      <h1><span id="heading-text">每日两首</span><span class="seal" aria-hidden="true" id="seal">日课</span></h1>
+      <h1><span id="heading-text">一诗一词</span><span class="seal" aria-hidden="true" id="seal">日课</span></h1>
       <div class="date-bar">
         <button class="icon-btn prev" data-action="prev" title="前一天" aria-label="前一天"><span data-icon="left"></span></button>
         <button class="date" data-action="calendar" id="date" title="打开诗词日历"></button>
@@ -43,9 +44,12 @@
     <div class="return" hidden><button data-action="today" class="quiet"><span data-icon="today"></span>回到今天</button></div>
   </div>
 </main>
+</div>
+<main id="reader" tabindex="-1" aria-labelledby="reading-title" hidden></main>
 <dialog id="panel" aria-labelledby="panel-heading">
   <div class="panel-body"></div>
 </dialog>
+<aside id="gloss" role="tooltip" hidden></aside>
 <div id="notice" role="status" aria-live="polite"></div>
 <noscript>请开启 JavaScript，查看今天的两首诗词。</noscript>
 </body>

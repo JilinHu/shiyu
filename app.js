@@ -22,10 +22,14 @@ function today(){
   return Date.UTC(+parts.year,+parts.month-1,+parts.day)/DAY;
 }
 const mod=(n,m)=>(n%m+m)%m;
+// The daily set is in reading order. Other works remain searchable by ID.
+const editions=POEMS.filter(p=>!p.libraryOnly);
 function pairFor(day){
-  const pairs=POEMS.length/2, i=mod(day-anchor,pairs)*2;
-  return [POEMS[i],POEMS[i+1]];
+  if (!Number.isInteger(day) || day<anchor) return [];
+  const i=mod(day-anchor,editions.length/2)*2;
+  return [editions[i],editions[i+1]];
 }
+function available(n){return Number.isInteger(n)&&n>=anchor&&n<=realDay}
 function lunar(date){
   try{
     const formatter=new Intl.DateTimeFormat('zh-CN-u-ca-chinese',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
@@ -37,13 +41,84 @@ function lunar(date){
   }catch{return ''}
 }
 const get=id=>POEMS.find(p=>p.id===id);
-let realDay=today(),day=realDay, cursor,view='',back=null;
+let realDay=today(),day=realDay, cursor,view='';
 const favKey='shiyu:saved:1';
 function savedItems(){
   try{return new Set(JSON.parse(localStorage.getItem(favKey)||'[]').filter(id=>get(id)))}catch{return new Set()}
 }
 let saved=savedItems();
 const panel=$('#panel'),body=$('.panel-body');
+const gloss=$('#gloss');
+let marked=null,pinned=false,hoverTimer;
+
+// Match complete words, including each recurrence, without altering the source
+// string used for copying or searching. Prefer a longer term at the same offset.
+function annotate(p,line){
+ let html='',plainStart=0;
+ for(let at=0;at<line.length;){
+   let index=-1;
+   p.notes.forEach(([word],i)=>{
+     if(word && line.startsWith(word,at) && (index<0||word.length>p.notes[index][0].length))index=i;
+   });
+   if(index<0){at++;continue}
+   const word=p.notes[index][0];
+   html+=esc(line.slice(plainStart,at));
+   html+=`<button type="button" class="marked" data-action="gloss" data-id="${p.id}" data-index="${index}" aria-label="${esc(word)}，查看注释" aria-expanded="false">${esc(word)}</button>`;
+   at+=word.length;
+   plainStart=at;
+ }
+ return html+esc(line.slice(plainStart))
+}
+function closeGloss(){
+ clearTimeout(hoverTimer);
+ if(!marked)return;
+ marked.setAttribute('aria-expanded','false');
+ marked.removeAttribute('aria-describedby');
+ gloss.hidden=true;
+ marked=null;
+ pinned=false;
+}
+function openGloss(el,hold){
+ closeGloss();
+ if(!el.isConnected||el.closest('[hidden]'))return;
+ const [word,text]=get(el.dataset.id).notes[Number(el.dataset.index)];
+ marked=el;pinned=hold;
+ el.setAttribute('aria-expanded','true');
+ el.setAttribute('aria-describedby','gloss');
+ (panel.open?panel:document.body).append(gloss);
+ gloss.innerHTML=`<strong>${esc(word)}</strong>${esc(text)}`;
+ gloss.hidden=false;
+ const rect=el.getBoundingClientRect(),bubble=gloss.getBoundingClientRect();
+ const center=(rect.left+rect.right)/2;
+ const bounds=panel.open?panel.getBoundingClientRect():{left:0,right:document.documentElement.clientWidth,top:0,bottom:window.innerHeight};
+ const left=Math.max(bounds.left+10,Math.min(center-bubble.width/2,bounds.right-bubble.width-10));
+ const topLimit=bounds.top+(panel.open?$('.dialog-bar').offsetHeight:($('#reader').hidden?0:$('.reader-bar').offsetHeight));
+ const above=rect.top-bubble.height-6;
+ const below=above<topLimit+8 && rect.bottom+bubble.height+8<bounds.bottom;
+ gloss.classList.toggle('below',below);
+ gloss.style.left=left+'px';
+ gloss.style.top=(below?rect.bottom+6:above)+'px';
+ gloss.style.setProperty('--tip',Math.max(14,Math.min(bubble.width-14,center-left))+'px');
+}
+document.addEventListener('pointerover',e=>{
+ if(e.pointerType!=='mouse'||pinned)return;
+ const word=e.target.closest('.marked');
+ if(!word&&e.target!==gloss&&!gloss.contains(e.target))return;
+ clearTimeout(hoverTimer);
+ if(word&&word!==marked)hoverTimer=setTimeout(()=>openGloss(word,false),135);
+});
+document.addEventListener('pointerout',e=>{
+ if(e.pointerType==='mouse'&&!pinned&&e.target.closest('.marked,#gloss')){
+   clearTimeout(hoverTimer);
+   hoverTimer=setTimeout(closeGloss,120);
+ }
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&marked){e.preventDefault();closeGloss()}
+ else if(e.key==='Tab')closeGloss();
+});
+document.addEventListener('scroll',closeGloss,true);
+window.addEventListener('resize',closeGloss);
 let timer;
 function toast(message){
   clearTimeout(timer);
@@ -91,7 +166,7 @@ async function copyPoem(p){
  }
 }
 const art=p=>`<span class="painting art${p.art}" aria-hidden="true"></span>`;
-const author=p=>`<div class="byline"><span>${p.dynasty} <b>·</b> ${p.author}</span><i></i>${p.tag}</div>`;
+const author=p=>`<div class="byline"><span>${p.dynasty} <b>·</b> ${p.author}</span><i></i>${p.type} · ${p.tag}</div>`;
 const verseLines=p=>p.type==='诗'&&p.lines.length===2?p.lines.flatMap(l=>l.split(/(?<=[，。！？])/u).filter(Boolean)):p.lines;
 function card(p){
   const rows=verseLines(p),width=Math.max(...rows.map(t=>t.length));
@@ -100,26 +175,32 @@ function card(p){
     ${art(p)}
     <div class="card-title"><h2 class="${p.title.length>=10?'compact':''}">${title}</h2>${controls(p)}</div>
     ${author(p)}
-    <div class="original">${rows.map(t=>'<p>'+esc(t)+'</p>').join('')}</div>
+    <div class="original">${rows.map(t=>'<p>'+annotate(p,t)+'</p>').join('')}</div>
     <button class="read" data-id="${p.id}" data-action="read" aria-label="查看《${esc(p.title)}》解读">${icon('book')}查看解读</button>
   </article>`
 }
 function renderDay(){
+ closeGloss();
+ $('#heading-text').textContent=pairFor(day)[1]?.type==='词'?'一诗一词':'双诗对读';
+ $('.prev').disabled=!available(day-1);
+ $('.next').disabled=!available(day+1);
  const date=new Date(day*DAY),isToday=day===realDay;
  $('#date').innerHTML=`<time>${date.getUTCFullYear()}年${date.getUTCMonth()+1}月${date.getUTCDate()}日</time><span>星期${'日一二三四五六'[date.getUTCDay()]}</span>`;
  $('#lunar').textContent=lunar(date);
  $('#today').setAttribute('aria-current',isToday?'page':'false');
  $('#calendar').setAttribute('aria-current',isToday?'false':'page');
  $('.return').hidden=isToday;
- $('#cards').innerHTML=pairFor(day).map(card).join('');
+ $('#cards').innerHTML=available(day)?pairFor(day).map(card).join(''):'<p class="not-started">诗词日历从 2026 年 12 月 17 日开始。</p>';
 }
 function go(newDay){
+ if(!available(newDay))return;
  if(panel.open)panel.close();
  day=newDay;
  renderDay();
  window.scrollTo({top:0,behavior:'instant'});
 }
 function show(mode,html){
+ closeGloss();
  view=mode;
  panel.className=mode;
  body.innerHTML=html;
@@ -130,35 +211,121 @@ function show(mode,html){
 function bar(title){
  return `<div class="dialog-bar"><h2 id="panel-heading">${title}</h2>${tool('close','close','关闭')}</div>`
 }
-function reading(p){
- if(['search','saved'].includes(view))back={mode:view,query:$('#query')?.value,scroll:body.scrollTop,id:p.id};
- else back=null;
- const origin=back?`<button data-action="back" class="text-button">${icon('left')}${back.mode==='saved'?'我的收藏':'搜索结果'}</button>`:'<span class="type-title">诗词解读</span>';
- const lines=p.lines.map((line,i)=>`<div class="couplet"><p>${esc(line)}</p><div>${esc(p.meanings[i])}</div></div>`).join('');
- const notes=p.notes.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
- show('reading',`<div class="dialog-bar">${origin}<div class="reader-tools">${controls(p)}${tool('close','close','关闭')}</div></div>
-   <div class="reading-inner">
-    <div class="read-title">${art(p)}<h2 id="panel-heading">${esc(p.title)}</h2>${author(p)}</div>
-    <section><h3>逐句译文</h3>${lines}</section>
-    <section><h3>字词注释</h3><dl>${notes}</dl></section>
-    <section><h3>诗意赏析</h3><p>${esc(p.insight)}</p></section>
-    <section class="scene"><h3>${icon('leaf')}何时吟诵</h3><p>${esc(p.scene).replace(/“([^”]+)”/g,'<strong>“$1”</strong>')}</p></section>
-   </div>`)
+const home=$('#home'),reader=$('#reader');
+const readerTitle='诗遇 · 每日两首古诗词';
+let activeReader=null,changing=false;
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+if(history.state?.readingId) history.replaceState(null,'');
+function sheetChange(change,card,toReader){
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const bounds=card?.getBoundingClientRect();
+ const visible=!!bounds&&bounds.top<window.innerHeight&&bounds.bottom>0;
+ if(reduced){change();return}
+ changing=true;
+ const source=toReader?card:reader;
+ const dest=toReader?reader:card;
+ if(document.startViewTransition&&card&&(visible||!toReader)){
+   source.style.viewTransitionName='sheet';
+   const motion=document.startViewTransition(()=>{
+     source.style.viewTransitionName='';
+     change();
+     dest.style.viewTransitionName='sheet';
+   });
+   motion.finished.finally(()=>{
+     source.style.viewTransitionName='';
+     dest.style.viewTransitionName='';
+     changing=false;
+   });
+ }else{
+   change();
+   const box=toReader?bounds:card?.getBoundingClientRect();
+   const start=box?`inset(${Math.max(0,box.top)}px ${Math.max(0,innerWidth-box.right)}px ${Math.max(0,innerHeight-box.bottom)}px ${Math.max(0,box.left)}px round 16px)`:'inset(8% 10% round 12px)';
+   const el=toReader?reader:home;
+   const frames=toReader?[{clipPath:start,opacity:.45,scale:'.93'},{clipPath:'inset(0% round 0px)',opacity:1,scale:'1'}]:[{opacity:.55},{opacity:1}];
+   if(el.animate&&!panel.open)el.animate(frames,{duration:390,easing:'cubic-bezier(.25,.8,.25,1)'});
+   changing=false;
+ }
 }
+function reading(p,push=true){
+ if(changing||activeReader)return;
+ closeGloss();
+ const fromList=['search','saved'].includes(view);
+ const state={id:p.id,y:window.scrollY,from:fromList?{mode:view,query:$('#query')?.value,scroll:body.scrollTop}:null};
+ if(panel.open)panel.close();
+ const source=fromList?null:home.querySelector('[data-poem="'+p.id+'"]');
+ const label=fromList?(view==='saved'?'返回收藏':'返回搜索结果'):'返回诗词';
+ const rows=p.lines.map((line,i)=>`<div class="verse-row"><p class="verse-source">${annotate(p,line)}</p><p class="meaning">${esc(p.meanings[i])}</p></div>`).join('');
+ const page=`<div class="reader-bar"><div class="wrap"><button class="text-button" data-action="return-reader">${icon('left')}${label}</button>${controls(p)}</div></div>
+ <article class="sheet wrap">
+  <div class="sheet-heading">${art(p)}<h1 id="reading-title">${esc(p.title)}</h1>${author(p)}</div>
+  <section class="parallel" aria-label="原文与逐句译文">
+    <div class="translation-heading"><div><h2>原文</h2><span>悬停在带红点的字词上看注释，单击可固定</span></div><h2>逐句译文</h2></div>
+    ${rows}
+  </section>
+  <section class="insight"><h2>诗意赏析</h2><p>${esc(p.insight)}</p></section>
+  <section class="scene"><h2>${icon('leaf')}何时吟诵</h2><p>${esc(p.scene).replace(/“([^”]+)”/g,'<strong>“$1”</strong>')}</p></section>
+ </article>`;
+ if(push){
+   try{history.pushState({readingId:p.id},'')}catch{ /* Local files may not allow modifying history. */ }
+ }
+ activeReader=state;
+ sheetChange(()=>{
+   home.hidden=true;
+   reader.innerHTML=page;
+   reader.hidden=false;
+   reader.scrollTop=0;
+   reader.focus({preventScroll:true});
+   document.title=p.title+' · '+p.author+' — 诗遇';
+ },source,true);
+}
+function returnToList(){
+ if(!activeReader)return;
+ closeGloss();
+ const {from,id,y}=activeReader;
+ const dest=from?null:home.querySelector('[data-poem="'+id+'"]');
+ sheetChange(()=>{
+   reader.hidden=true;
+   home.hidden=false;
+   reader.innerHTML='';
+   activeReader=null;
+   document.title=readerTitle;
+   window.scrollTo({top:y,behavior:'instant'});
+   if(from){
+     library(from.mode,from.query);
+     body.scrollTop=from.scroll;
+     body.querySelector('[data-action="read"][data-id="'+id+'"]')?.focus({preventScroll:true});
+   }else dest?.querySelector('.read')?.focus({preventScroll:true});
+ },dest,false)
+}
+function exitReader(){
+ if(!activeReader||changing)return;
+ if(history.state?.readingId)history.back();
+ else returnToList();
+}
+window.addEventListener('popstate',e=>{
+ const p=get(e.state?.readingId);
+ if(p)reading(p,false);
+ else returnToList()
+});
+document.addEventListener('keydown',e=>{
+ if(!e.defaultPrevented&&e.key==='Escape'&&activeReader)exitReader()
+});
 function monthView(d){
- cursor=new Date(d*DAY);
+ cursor=new Date(Math.max(anchor,Math.min(d,realDay))*DAY);
  const y=cursor.getUTCFullYear(),m=cursor.getUTCMonth();
  const first=Date.UTC(y,m,1)/DAY,end=Date.UTC(y,m+1,1)/DAY;
  const pad=mod(new Date(first*DAY).getUTCDay()-1,7);
  const labels=[...'一二三四五六日'].map(w=>'<span>'+w+'</span>').join('');
  const days=Array.from({length:end-first},(_,i)=>{
-  const n=i+first,label=pairFor(n).map(p=>'《'+esc(p.title)+'》').join(' ');
-  return `<button data-action="day" data-id="${n}" ${i?'':'style="grid-column:'+(pad+1)+'"'} aria-label="${m+1}月${i+1}日 ${label}" title="${label}" aria-pressed="${n===day}" class="${n===realDay?'now':''}">${i+1}</button>`
+  const n=i+first,place=i?'':'style="grid-column:'+(pad+1)+'"';
+  if(!available(n))return `<button disabled ${place} aria-label="${m+1}月${i+1}日，${n<anchor?'日历开始之前':'尚未到来'}">${i+1}</button>`;
+  const label=pairFor(n).map(p=>'《'+esc(p.title)+'》').join(' ');
+  return `<button data-action="day" data-id="${n}" ${place} aria-label="${m+1}月${i+1}日 ${label}" title="${label}" aria-pressed="${n===day}" class="${n===realDay?'now':''}">${i+1}</button>`
  }).join('');
  show('calendar',`${bar('诗词日历')}<div class="calendar-box">
- <div class="month">${tool('prior-month','left','上个月')}<strong>${y}年${m+1}月</strong>${tool('next-month','right','下个月')}</div>
+ <div class="month">${first>anchor?tool('prior-month','left','上个月'):'<span></span>'}<strong>${y}年${m+1}月</strong>${end<=realDay?tool('next-month','right','下个月'):'<span></span>'}</div>
  <div class="grid-days">${labels}${days}</div>
- <div class="cal-foot">选择日期，读当天的两首诗词<button class="text-button" data-action="today">回到今天</button></div></div>`)
+ <div class="cal-foot">从 2026 年 12 月 17 日读起<button class="text-button" data-action="today">回到今天</button></div></div>`)
 }
 const normalize=t=>t.replace(/[\s。，、；·？！“”《》]/g,'').toLowerCase();
 function listResults(){
@@ -181,7 +348,8 @@ function library(mode,query=''){
 }
 panel.addEventListener('close',()=>{
  if(panel.open)return;
- view='';back=null;body.innerHTML='';
+ closeGloss();
+ view='';body.innerHTML='';
  const note=$('#notice');
  if(panel.contains(note)){note.classList.remove('visible');note.textContent='';document.body.append(note)}
 });
@@ -192,7 +360,14 @@ panel.addEventListener('click',e=>{
  }
 });
 document.addEventListener('click',e=>{
+ if(e.target.closest('#gloss'))return;
  const el=e.target.closest('[data-action]');
+ if(el?.dataset.action==='gloss'){
+  if(el===marked&&pinned)closeGloss();
+  else openGloss(el,true);
+  return;
+ }
+ if(marked){closeGloss();if(!el)return}
  if(!el){
  const card=e.target.closest('[data-poem]');
  if(card&&window.getSelection().isCollapsed)reading(get(card.dataset.poem));
@@ -211,16 +386,13 @@ document.addEventListener('click',e=>{
   case 'save':toggleFavorite(get(id));break;
   case 'read':reading(get(id));break;
   case 'close':panel.close();break;
-  case 'back':{
-   const prev=back;library(prev.mode,prev.query);body.scrollTop=prev.scroll;
-   body.querySelector('[data-action="read"][data-id="'+prev.id+'"]')?.focus({preventScroll:true});break
-  }
+  case 'return-reader':exitReader();break;
  }
 });
 function tick(){
  const next=today();
  if(realDay!==next){
-  if(day===realDay)day=next;
+  if(day===realDay||day>next)day=next;
   realDay=next;
   renderDay();
   if(view==='calendar')monthView(cursor.getTime()/DAY)
@@ -238,7 +410,7 @@ renderDay();midnight();
 // A second visit can use the same URL while the network is unavailable.
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js', {scope:'./'}).catch(() => {
+    navigator.serviceWorker.register('./sw.js', {scope:'./',updateViaCache:'none'}).catch(() => {
       // Browsers that disable persistence still support the normal online reader.
     });
   });
