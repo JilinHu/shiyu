@@ -23,11 +23,11 @@ function today(){
 }
 const mod=(n,m)=>(n%m+m)%m;
 // The daily set is in reading order. Other works remain searchable by ID.
-const editions=POEMS.filter(p=>!p.libraryOnly);
-function pairFor(day){
+const editions=POEMS.filter(p=>!p.libraryOnly), perDay=3;
+function selectionFor(day){
   if (!Number.isInteger(day) || day<anchor) return [];
-  const i=mod(day-anchor,editions.length/2)*2;
-  return [editions[i],editions[i+1]];
+  const i=mod(day-anchor,editions.length/perDay)*perDay;
+  return editions.slice(i,i+perDay);
 }
 function available(n){return Number.isInteger(n)&&n>=anchor&&n<=realDay}
 function lunar(date){
@@ -68,6 +68,10 @@ function annotate(p,line){
    plainStart=at;
  }
  return html+esc(line.slice(plainStart))
+}
+// Let long lines wrap between clauses, keeping phrases and notes together.
+function verse(p,line){
+ return line.split(/(?<=[，。！？；])/u).map(part=>'<span class="clause">'+annotate(p,part)+'</span>').join('<wbr>');
 }
 function closeGloss(){
  clearTimeout(hoverTimer);
@@ -171,17 +175,18 @@ const verseLines=p=>p.type==='诗'&&p.lines.length===2?p.lines.flatMap(l=>l.spli
 function card(p){
   const rows=verseLines(p),width=Math.max(...rows.map(t=>t.length));
   const title=p.title.includes('·')?esc(p.title).replace('·','·<wbr>'):esc(p.title);
-  return `<article class="poem ${width>16?'wide':width>9?'long':'short'} ${rows.length>4?'extended':''}" data-poem="${p.id}">
+  return `<article class="poem ${width>16?'wide':width>9?'long':'short'} ${rows.length>8?'extended':''}" data-poem="${p.id}">
     ${art(p)}
-    <div class="card-title"><h2 class="${p.title.length>=10?'compact':''}">${title}</h2>${controls(p)}</div>
-    ${author(p)}
-    <div class="original">${rows.map(t=>'<p>'+annotate(p,t)+'</p>').join('')}</div>
+    <div class="card-title"><h2 class="${p.title.length>=13?'long-title':p.title.length>=10?'compact':''}">${title}</h2></div>
+    <div class="card-meta">${author(p)}${controls(p)}</div>
+    <div class="original">${rows.map(t=>'<p>'+verse(p,t)+'</p>').join('')}</div>
     <button class="read" data-id="${p.id}" data-action="read" aria-label="查看《${esc(p.title)}》解读">${icon('book')}查看解读</button>
   </article>`
 }
 function renderDay(){
  closeGloss();
- $('#heading-text').textContent=pairFor(day)[1]?.type==='词'?'一诗一词':'双诗对读';
+ const works=selectionFor(day);
+ $('#heading-text').textContent=works.filter(p=>p.type==='词').length===2?'一诗两词':'两诗一词';
  $('.prev').disabled=!available(day-1);
  $('.next').disabled=!available(day+1);
  const date=new Date(day*DAY),isToday=day===realDay;
@@ -190,7 +195,7 @@ function renderDay(){
  $('#today').setAttribute('aria-current',isToday?'page':'false');
  $('#calendar').setAttribute('aria-current',isToday?'false':'page');
  $('.return').hidden=isToday;
- $('#cards').innerHTML=available(day)?pairFor(day).map(card).join(''):'<p class="not-started">诗词日历从 2026 年 12 月 17 日开始。</p>';
+ $('#cards').innerHTML=available(day)?works.map(card).join(''):'<p class="not-started">诗词日历从 2026 年 12 月 17 日开始。</p>';
 }
 function go(newDay){
  if(!available(newDay))return;
@@ -212,7 +217,7 @@ function bar(title){
  return `<div class="dialog-bar"><h2 id="panel-heading">${title}</h2>${tool('close','close','关闭')}</div>`
 }
 const home=$('#home'),reader=$('#reader');
-const readerTitle='诗遇 · 每日两首古诗词';
+const readerTitle='诗遇 · 每日三首古诗词';
 let activeReader=null,changing=false;
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 if(history.state?.readingId) history.replaceState(null,'');
@@ -254,7 +259,7 @@ function reading(p,push=true){
  if(panel.open)panel.close();
  const source=fromList?null:home.querySelector('[data-poem="'+p.id+'"]');
  const label=fromList?(view==='saved'?'返回收藏':'返回搜索结果'):'返回诗词';
- const rows=p.lines.map((line,i)=>`<div class="verse-row"><p class="verse-source">${annotate(p,line)}</p><p class="meaning">${esc(p.meanings[i])}</p></div>`).join('');
+ const rows=p.lines.map((line,i)=>`<div class="verse-row"><p class="verse-source">${verse(p,line)}</p><p class="meaning">${esc(p.meanings[i])}</p></div>`).join('');
  const page=`<div class="reader-bar"><div class="wrap"><button class="text-button" data-action="return-reader">${icon('left')}${label}</button>${controls(p)}</div></div>
  <article class="sheet wrap">
   <div class="sheet-heading">${art(p)}<h1 id="reading-title">${esc(p.title)}</h1>${author(p)}</div>
@@ -319,7 +324,7 @@ function monthView(d){
  const days=Array.from({length:end-first},(_,i)=>{
   const n=i+first,place=i?'':'style="grid-column:'+(pad+1)+'"';
   if(!available(n))return `<button disabled ${place} aria-label="${m+1}月${i+1}日，${n<anchor?'日历开始之前':'尚未到来'}">${i+1}</button>`;
-  const label=pairFor(n).map(p=>'《'+esc(p.title)+'》').join(' ');
+  const label=selectionFor(n).map(p=>'《'+esc(p.title)+'》').join(' ');
   return `<button data-action="day" data-id="${n}" ${place} aria-label="${m+1}月${i+1}日 ${label}" title="${label}" aria-pressed="${n===day}" class="${n===realDay?'now':''}">${i+1}</button>`
  }).join('');
  show('calendar',`${bar('诗词日历')}<div class="calendar-box">

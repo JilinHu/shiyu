@@ -19,7 +19,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--forest);outline
 svg{display:block;width:21px;height:21px;flex:none}
 button:active{transform:translateY(1px)}
 ::selection{background:#b6d5c7;color:#123a30}
-.wrap{max-width:1136px;width:88%;margin-inline:auto}
+.wrap{max-width:1440px;width:92%;margin-inline:auto}
 #home{min-height:100vh;isolation:isolate;position:relative;background:var(--grain),linear-gradient(#f5e7c7,#e2e2c7 48%,#adc8b7 100%)}
 #home::before{content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;background:var(--river) center bottom/100% 100% no-repeat;mask-image:linear-gradient(transparent 36%,#000 73%);filter:saturate(.8);opacity:.76}
 header{background:linear-gradient(100deg,#c2d1b699,#f1e3c666 57%,#c7d4bd99);position:relative;z-index:1;border-bottom:1px solid #66614336}
@@ -51,10 +51,10 @@ h1{font:normal clamp(3.5rem,5.3vw,5rem)/1.2 var(--brush);color:#172f2d;display:i
 .not-started{grid-column:1/-1;text-align:center}
 #lunar{color:#44554c;font:500 .97rem/1.8 var(--serif);letter-spacing:.14em}
 #daily{position:relative;padding-bottom:46px}
-#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,2.3vw,34px)}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(15px,1.6vw,27px)}
 .poem{
   position:relative;overflow:hidden;overflow:clip;isolation:isolate;
-  padding:clamp(27px,2.55vw,38px) clamp(24px,3vw,44px) clamp(28px,2.45vw,38px);
+  padding:clamp(23px,2vw,34px) clamp(19px,2vw,34px) clamp(26px,2.2vw,36px);
   border-radius:13px;border:1px solid #9d865f87;
   background:var(--grain),linear-gradient(124deg,#f9eccff7,#f1dfbff7 69%,#e9d5adf7);
   box-shadow:inset 0 0 0 5px #ffeec445,0 9px 28px #40351a16,0 2px 6px #312e1d0c;
@@ -63,7 +63,9 @@ h1{font:normal clamp(3.5rem,5.3vw,5rem)/1.2 var(--brush);color:#172f2d;display:i
 .poem:nth-child(even){background:var(--grain),linear-gradient(124deg,#eaf0d9f7,#dce8d5f7 66%,#c4d7c8f7);border-color:#607c6680}
 .poem::after{content:"";position:absolute;pointer-events:none;inset:6px;border:1px solid #8c6f4138;border-radius:8px}
 .poem:nth-child(even)::after{border-color:#395d4930}
-#cards .poem:has(+.extended),#cards:has(.extended) .poem{align-self:start}
+.poem:nth-child(3){background:var(--grain),linear-gradient(125deg,#edf0ebf7,#dfe6e7f7 66%,#c2d3dff7);border-color:#657c8585}
+.poem:nth-child(3)::after{border-color:#4f708636}
+#cards:has(.extended) .poem{align-self:start}
 .painting{position:absolute;aspect-ratio:1;pointer-events:none;user-select:none;z-index:-1;mix-blend-mode:multiply;background-image:url(art/petals.webp);background-size:200% 200%;background-repeat:no-repeat;width:62%;right:-3.8%;bottom:-5%;opacity:.94;mask-image:linear-gradient(90deg,transparent,#000 43%);transition:transform 1s}
 .art4,.art5,.art6,.art7{background-image:url(art/moon.webp)}
 .art1,.art5{background-position:100% 0}
@@ -75,21 +77,27 @@ h1{font:normal clamp(3.5rem,5.3vw,5rem)/1.2 var(--brush);color:#172f2d;display:i
 .poem:not(.short) .painting{width:71%;mask-image:linear-gradient(112deg,transparent 11%,#0003 42%,black 73%);opacity:.93}
 .poem.long .art1{width:57%;right:-7%;bottom:-7%;mask-image:linear-gradient(105deg,transparent 13%,#0002 33%,black 54%)}
 .poem.wide .painting{mask-image:linear-gradient(128deg,transparent 22%,#0004 52%,black 81%)}
-.card-title{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;width:100%}
-@media(min-width:1111px){.card-title{min-height:clamp(2.52rem,3.225vw,3.09rem)}}
+.card-title{display:flex;align-items:center;width:100%;min-height:clamp(37px,3vw,46px)}
+.card-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;width:100%;margin-top:3px}
+.card-meta .byline{margin:0;gap:10px;letter-spacing:.04em;font-size:.95rem}
 h2{font:600 clamp(1.68rem,2.15vw,2.06rem)/1.5 var(--serif);letter-spacing:.055em;text-wrap:balance}
-.compact{font-size:clamp(1.4rem,1.9vw,1.72rem);letter-spacing:.02em}
-.card-title h2 span{display:inline-block}
+.card-title h2{font-size:clamp(1.47rem,2vw,1.9rem);line-height:1.48}
+.card-title .compact{font-size:clamp(1.3rem,1.74vw,1.66rem);letter-spacing:.025em}
+.card-title .long-title{font-size:clamp(1.21rem,1.595vw,1.52rem);letter-spacing:.007em}
 .tools{display:flex;align-items:center;gap:5px}
 .tools .icon-btn svg{width:22px;height:22px;stroke-width:1.55}
-.card-title .tools{margin-right:-10px;padding-top:3px}
+.card-meta .tools{margin-right:-7px;gap:1px}
+.card-meta .icon-btn{width:34px;height:34px}
+.card-meta .icon-btn svg{width:20px;height:20px}
 .byline{font-size:.99rem;font-family:var(--serif);display:flex;align-items:center;color:#655841;gap:14px;letter-spacing:.085em;line-height:1.65;margin-top:8px}
 .byline span{color:var(--forest)}
 .byline b{font-weight:600;margin:0 2px}
 .byline i{background:#78634355;width:1px;height:13px}
-.original{color:#222e2d;font:500 clamp(1.19rem,1.57vw,1.43rem)/2.1 var(--serif);letter-spacing:.065em;margin:22px 0 31px;cursor:text}
+.original{color:#202f2e;font:500 clamp(1.09rem,1.4vw,1.36rem)/2.03 var(--serif);letter-spacing:.042em;margin:17px 0 30px;cursor:text;max-width:100%}
 .original p{text-wrap:pretty;text-shadow:0 0 6px #f8edcecc,0 0 2px #f8edced9}
 .poem:nth-child(even) .original p{text-shadow:0 0 6px #e9efd7cc,0 0 2px #e9efd7d9}
+.poem:nth-child(3) .original p{text-shadow:0 0 6px #e3ebedcc,0 0 2px #e3ebedd9}
+.poem.wide .original{font-size:clamp(1.085rem,1.36vw,1.31rem);letter-spacing:.01em;line-height:2.09}
 .short .original{letter-spacing:.12em}
 .read{margin-top:auto;background:var(--forest);color:#fffef9;padding:0 21px;min-height:45px;border-radius:8px;letter-spacing:.08em;gap:10px;font-size:1rem}
 .read svg{width:20px;height:20px}
@@ -125,12 +133,13 @@ h3{font:600 1.23rem/1.6 var(--serif);letter-spacing:.07em;margin-bottom:13px;col
 .sheet h2{font-size:1.33rem;color:var(--forest);margin-bottom:13px}
 .translation-heading,.verse-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5%;align-items:baseline}
 .original p,.verse-source{text-wrap:balance}
+.clause{white-space:nowrap}
 .translation-heading{margin:29px 0 11px}
 .translation-heading>div{display:flex;gap:4px 22px;align-items:baseline;flex-wrap:wrap}
 .translation-heading h2{margin:0}
 .translation-heading span{color:var(--muted);font-size:.91rem;letter-spacing:.02em}
 .verse-row{padding:14px 0;border-bottom:1px solid #7d69432c}
-.verse-source{font:550 clamp(1.35rem,1.82vw,1.65rem)/1.86 var(--serif);letter-spacing:.035em;color:var(--ink);text-wrap:pretty}
+.verse-source{font:550 clamp(1.35rem,1.82vw,1.65rem)/1.86 var(--serif);letter-spacing:.035em;color:var(--ink)}
 .meaning{font-size:1.125rem;line-height:1.85;color:#36493e;text-wrap:pretty}
 .insight p,.scene p{font-size:1.12rem;line-height:2}
 .insight{margin:34px 0 28px}
@@ -224,8 +233,19 @@ h3{font:600 1.23rem/1.6 var(--serif);letter-spacing:.07em;margin-bottom:13px;col
  .poem:hover .painting{transform:scale(1.02)}
  .text-button:hover,.quiet:hover{text-decoration:underline;text-underline-offset:4px}
 }
-@media(max-width:1110px){
+@media(min-width:1001px) and (max-width:1230px){
+ #home .wrap{width:95%}
+ .poem{padding-inline:18px}
+ #cards .original{font-size:clamp(1rem,1.56vw,1.14rem);letter-spacing:.015em}
+ .card-meta .byline{letter-spacing:0;gap:7px;font-size:.895rem}
+ .card-meta .tools{gap:0}
+ .card-title .long-title{font-size:1.16rem}
+}
+@media(max-width:1000px){
  .wrap{width:92%}
+ #cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #cards .poem:last-child{grid-column:1/-1}
+ #cards .poem:last-child .painting{max-width:370px}
  .original{font-size:1.21rem;letter-spacing:.04em}
  .poem.long .painting,.poem.wide .painting{mask-image:linear-gradient(125deg,transparent 26%,#0002 47%,black 79%)}
  .poem.wide .original{font-size:1.125rem;letter-spacing:.015em}
@@ -242,7 +262,6 @@ h3{font:600 1.23rem/1.6 var(--serif);letter-spacing:.07em;margin-bottom:13px;col
  .tools{gap:0}
  .card-title .tools{padding-top:0}
  .poem h2{font-size:1.49rem}
- .card-title{gap:5px}
 }
 @media(max-width:760px){
  .wrap{width:92%;max-width:590px}
@@ -263,7 +282,6 @@ h3{font:600 1.23rem/1.6 var(--serif);letter-spacing:.07em;margin-bottom:13px;col
  #cards{grid-template-columns:minmax(0,1fr)}
  .poem{padding:26px 30px 28px}
  .original{margin:16px 0 22px;font-size:1.25rem}
- .card-title .tools{padding-top:0}
  .painting{max-width:310px}
  .read{min-height:43px}
 }
@@ -290,7 +308,7 @@ h3{font:600 1.23rem/1.6 var(--serif);letter-spacing:.07em;margin-bottom:13px;col
  #cards{gap:16px}
  .poem{padding:22px 21px 24px;border-radius:13px}
  h2{font-size:1.55rem}
- .card-title .tools{margin-right:-6px;gap:0}
+ .card-meta .tools{margin-right:-6px;gap:0}
  .card-title .compact{font-size:1.32rem;letter-spacing:.02em}
  .tools .icon-btn svg{width:20px;height:20px}
  .byline{margin-top:5px;font-size:.94rem;gap:11px}
