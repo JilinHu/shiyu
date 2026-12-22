@@ -22,14 +22,21 @@ function today(){
   return Date.UTC(+parts.year,+parts.month-1,+parts.day)/DAY;
 }
 const mod=(n,m)=>(n%m+m)%m;
-// The daily set is in reading order. Other works remain searchable by ID.
-const editions=POEMS.filter(p=>!p.libraryOnly), perDay=3;
+// Monday = 0. Date serials start on a Thursday (1970-01-01).
+const weekday=n=>mod(n+3,7);
+const isReadingDay=n=>Number.isInteger(n)&&n>=anchor&&weekday(n)<5;
+const latestEdition=n=>n-Math.max(0,weekday(n)-4);
+const previousEdition=n=>latestEdition(n-1);
+const nextEdition=n=>n+(weekday(n)===4?3:1);
+const editions=POEMS.filter(p=>!p.libraryOnly), perDay=4;
 function selectionFor(day){
-  if (!Number.isInteger(day) || day<anchor) return [];
-  const i=mod(day-anchor,editions.length/perDay)*perDay;
+  if (!isReadingDay(day)) return [];
+  const elapsed=day-anchor;
+  const weekends=Math.floor((elapsed+weekday(anchor))/7);
+  const i=mod(elapsed-2*weekends,editions.length/perDay)*perDay;
   return editions.slice(i,i+perDay);
 }
-function available(n){return Number.isInteger(n)&&n>=anchor&&n<=realDay}
+function available(n){return isReadingDay(n)&&n<=realDay}
 function lunar(date){
   try{
     const formatter=new Intl.DateTimeFormat('zh-CN-u-ca-chinese',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
@@ -41,7 +48,7 @@ function lunar(date){
   }catch{return ''}
 }
 const get=id=>POEMS.find(p=>p.id===id);
-let realDay=today(),day=realDay, cursor,view='';
+let realDay=today(),day=latestEdition(realDay), cursor,view='';
 const favKey='shiyu:saved:1';
 function savedItems(){
   try{return new Set(JSON.parse(localStorage.getItem(favKey)||'[]').filter(id=>get(id)))}catch{return new Set()}
@@ -186,15 +193,19 @@ function card(p){
 function renderDay(){
  closeGloss();
  const works=selectionFor(day);
- $('#heading-text').textContent=works.filter(p=>p.type==='词').length===2?'一诗两词':'两诗一词';
- $('.prev').disabled=!available(day-1);
- $('.next').disabled=!available(day+1);
- const date=new Date(day*DAY),isToday=day===realDay;
+ const weekend=weekday(realDay)>=5, isLatest=day===latestEdition(realDay);
+ $('.prev').disabled=!available(previousEdition(day));
+ $('.next').disabled=!available(nextEdition(day));
+ const date=new Date(day*DAY);
  $('#date').innerHTML=`<time>${date.getUTCFullYear()}年${date.getUTCMonth()+1}月${date.getUTCDate()}日</time><span>星期${'日一二三四五六'[date.getUTCDay()]}</span>`;
  $('#lunar').textContent=lunar(date);
- $('#today').setAttribute('aria-current',isToday?'page':'false');
- $('#calendar').setAttribute('aria-current',isToday?'false':'page');
- $('.return').hidden=isToday;
+ $('#latest-label').textContent=weekend?'最近一期':'今日诗词';
+ $('#today').setAttribute('aria-current',isLatest?'page':'false');
+ $('.brand').setAttribute('aria-label',weekend?'诗遇，返回最近一期':'诗遇，返回今日');
+ $('#weekend-note').hidden=!(weekend&&isLatest);
+ $('#calendar').setAttribute('aria-current',isLatest?'false':'page');
+ $('.return').hidden=isLatest;
+ $('#return-label').textContent=weekend?'回到周五':'回到今天';
  $('#cards').innerHTML=available(day)?works.map(card).join(''):'<p class="not-started">诗词日历从 2026 年 12 月 17 日开始。</p>';
 }
 function go(newDay){
@@ -217,7 +228,7 @@ function bar(title){
  return `<div class="dialog-bar"><h2 id="panel-heading">${title}</h2>${tool('close','close','关闭')}</div>`
 }
 const home=$('#home'),reader=$('#reader');
-const readerTitle='诗遇 · 每日三首古诗词';
+const readerTitle='诗遇 · 两诗两词';
 let activeReader=null,changing=false;
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 if(history.state?.readingId) history.replaceState(null,'');
@@ -316,21 +327,23 @@ document.addEventListener('keydown',e=>{
  if(!e.defaultPrevented&&e.key==='Escape'&&activeReader)exitReader()
 });
 function monthView(d){
- cursor=new Date(Math.max(anchor,Math.min(d,realDay))*DAY);
+ const latest=latestEdition(realDay);
+ cursor=new Date(Math.max(anchor,Math.min(d,latest))*DAY);
  const y=cursor.getUTCFullYear(),m=cursor.getUTCMonth();
  const first=Date.UTC(y,m,1)/DAY,end=Date.UTC(y,m+1,1)/DAY;
  const pad=mod(new Date(first*DAY).getUTCDay()-1,7);
  const labels=[...'一二三四五六日'].map(w=>'<span>'+w+'</span>').join('');
  const days=Array.from({length:end-first},(_,i)=>{
   const n=i+first,place=i?'':'style="grid-column:'+(pad+1)+'"';
+  if(weekday(n)>=5)return `<span class="rest" ${place} title="周末休刊" aria-label="${m+1}月${i+1}日，周末休刊">${i+1}</span>`;
   if(!available(n))return `<button disabled ${place} aria-label="${m+1}月${i+1}日，${n<anchor?'日历开始之前':'尚未到来'}">${i+1}</button>`;
   const label=selectionFor(n).map(p=>'《'+esc(p.title)+'》').join(' ');
-  return `<button data-action="day" data-id="${n}" ${place} aria-label="${m+1}月${i+1}日 ${label}" title="${label}" aria-pressed="${n===day}" class="${n===realDay?'now':''}">${i+1}</button>`
+  return `<button data-action="day" data-id="${n}" ${place} aria-label="${m+1}月${i+1}日 ${label}" title="${label}" aria-pressed="${n===day}" class="${n===latest?'now':''}">${i+1}</button>`
  }).join('');
  show('calendar',`${bar('诗词日历')}<div class="calendar-box">
- <div class="month">${first>anchor?tool('prior-month','left','上个月'):'<span></span>'}<strong>${y}年${m+1}月</strong>${end<=realDay?tool('next-month','right','下个月'):'<span></span>'}</div>
+ <div class="month">${first>anchor?tool('prior-month','left','上个月'):'<span></span>'}<strong>${y}年${m+1}月</strong>${end<=latest?tool('next-month','right','下个月'):'<span></span>'}</div>
  <div class="grid-days">${labels}${days}</div>
- <div class="cal-foot">从 2026 年 12 月 17 日读起<button class="text-button" data-action="today">回到今天</button></div></div>`)
+ <div class="cal-foot">周一至周五，每天四首<button class="text-button" data-action="today">${latest===realDay?'回到今天':'回到周五'}</button></div></div>`)
 }
 const normalize=t=>t.replace(/[\s。，、；·？！“”《》]/g,'').toLowerCase();
 function listResults(){
@@ -380,9 +393,9 @@ document.addEventListener('click',e=>{
  }
  const {action,id}=el.dataset;
  switch(action){
-  case 'prev':go(day-1);break;
-  case 'next':go(day+1);break;
-  case 'today':go(realDay);break;
+  case 'prev':go(previousEdition(day));break;
+  case 'next':go(nextEdition(day));break;
+  case 'today':go(latestEdition(realDay));break;
   case 'calendar':monthView(day);break;
   case 'prior-month':case 'next-month':monthView(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()+(action==='prior-month'?-1:1),1)/DAY);break;
   case 'day':go(+id);break;
@@ -397,7 +410,7 @@ document.addEventListener('click',e=>{
 function tick(){
  const next=today();
  if(realDay!==next){
-  if(day===realDay||day>next)day=next;
+  if(day===latestEdition(realDay)||day>next)day=latestEdition(next);
   realDay=next;
   renderDay();
   if(view==='calendar')monthView(cursor.getTime()/DAY)
