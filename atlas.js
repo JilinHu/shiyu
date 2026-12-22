@@ -1,0 +1,182 @@
+'use strict';
+const $=s=>document.querySelector(s);
+const land=$('#land'),terrain=$('#terrain'),svg=$('#routes'),markers=$('#markers'),citySelect=$('#city'),list=$('#entries'),scrollBox=$('#scroll');
+const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const places=new Map();
+const point=(lon,lat)=>({x:(lon-89)*52,y:(44-lat)*60});
+const coord=s=>point(s.lon,s.lat);
+for(const poet of poets){
+ poet.stops.forEach((stop,index)=>{
+  if(!places.has(stop.city))places.set(stop.city,{city:stop.city,rows:[],names:new Set()});
+  const c=places.get(stop.city);
+  c.rows.push({poet,stop,index});c.names.add(poet.name)
+ });
+}
+function year(row){
+ const s=row.stop.year.match(/\d{3,4}/);
+ if(s)return +s[0];
+ const start=+row.poet.life.match(/\d{3,4}/)[0];
+ return start+({'元和初年':35,'十七岁重阳':16,'居乡时，作年未详':30,'熙宁初年':48,'退居江宁后':56}[row.stop.year]||60)
+}
+const cities=[...places.values()];
+for(const c of cities){
+ c.rows.sort((a,b)=>year(a)-year(b));
+ c.labels=[...new Set(c.rows.map(r=>r.stop.place).filter(x=>x!==c.city))];
+ c.xy=coord(c.rows[0].stop)
+}
+citySelect.innerHTML='<option value="">选择地点</option>'+[...cities].sort((a,b)=>a.city.localeCompare(b.city,'zh-CN')).map(c=>`<option value="${e(c.city)}">${e(c.city)}${c.labels.length?' · '+e(c.labels.join(' / ')):''}</option>`).join('');
+$('#poets').innerHTML=['唐','宋'].map(d=>'<b>'+d+'</b>'+poets.filter(p=>p.era===d).map(p=>`<button data-poet="${e(p.name)}">${e(p.name)}</button>`).join('')).join('');
+let poet,city,step=0,previous='苏轼',lastStep=0;
+function openPoet(name,index=0){location.hash=new URLSearchParams({poet:name,step:index+1})}
+function openCity(name){location.hash=new URLSearchParams({city:name})}
+citySelect.onchange=()=>citySelect.value?openCity(citySelect.value):openPoet(previous,lastStep);
+function piece(w){
+ const more=w.id?'./?read='+encodeURIComponent(w.id):e(w.url);
+ const external=' target="_blank" rel="noopener noreferrer"';
+ return `<div class="work"><a href="${more}"${w.id?'':external}>《${e(w.title)}》<span>${w.id?'解读 ›':'原文 ↗'}</span></a>${w.id?'<a href="'+e(w.url)+'" class="source"'+external+'>出处 ↗</a>':''}<q>${e(w.quote)}</q></div>`
+}
+function entry({poet:p,stop:s,index:i},n){
+ const name=city?p.name:s.place;
+ const note=city?s.place:s.place!==s.city?'今'+s.city:'';
+ return `<article class="${!city&&step===i?'current':''}">
+ <button class="stage" data-poet="${e(p.name)}" data-step="${i}" title="${city?'查看'+e(name)+'的生平':'在地图上定位'}"><i>${n+1}</i><time>${e(s.year)}</time><strong>${e(name)}${city?' ›':''}</strong><small>${e(note)}</small></button>
+ <h3>${e(s.state)}</h3><p>${e(s.event)}</p>${s.works.map(piece).join('')}
+ ${city?`<button class="to-city" data-poet="${e(p.name)}" data-step="${i}">查看${e(p.name)}的生平 ›</button>`:`<button class="to-city" data-city="${e(s.city)}">在${e(s.city)}写诗的 ${places.get(s.city).names.size} 位诗人 ›</button>`}</article>`
+}
+function show(){
+ const q=new URLSearchParams(location.hash.slice(1));
+ city=places.get(q.get('city'));
+ poet=poets.find(p=>p.name===q.get('poet'))||poets.find(p=>p.name===previous);
+ step=Math.min(poet.stops.length-1,Math.max(0,(Number.parseInt(q.get('step'),10)||1)-1));
+ citySelect.value=city?city.city:'';
+ document.querySelectorAll('#poets button').forEach(b=>b.setAttribute('aria-pressed',!!(!city&&poet.name===b.dataset.poet)));
+ if(!city){previous=poet.name;lastStep=step}
+ document.title=(city?city.city:poet.name)+' · 诗人地图 · 诗遇';
+ $('#intro').innerHTML=city?
+ `<h2>${e(city.city)}<small>${city.names.size} 位诗人 · ${city.rows.reduce((n,r)=>n+r.stop.works.length,0)} 篇</small><button id="return">‹ 回到${e(previous)}</button></h2><p>${city.labels.length?'诗中旧地 · '+e(city.labels.join('、'))+'　':''}${e([...city.names].join('、'))}</p>`:
+ `<h2><b>${poet.era}</b>${e(poet.name)}<small>${e(poet.life)}</small></h2><p>${e(poet.intro)}</p>`;
+ const rows=city?city.rows:poet.stops.map((stop,index)=>({stop,index,poet}));
+ list.innerHTML=rows.map(entry).join('');
+ $('#legend').textContent=city?city.city+' · '+city.names.size+' 位诗人':poet.name+' · '+poet.stops.length+' 站';
+ scrollBox.scrollTop=0;
+ if(!city&&step){
+  const a=list.children[step];
+  scrollBox.scrollTop=a.getBoundingClientRect().top-list.getBoundingClientRect().top
+ }
+ fit();
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;
+ if(b.id==='return'){openPoet(previous,lastStep);return}
+ if(b.dataset.city){if(b.dataset.city===city?.city)fit();else openCity(b.dataset.city);return}
+ if(b.dataset.poet){
+  const i=Number(b.dataset.step)||0;
+  if(!city&&b.dataset.poet===poet.name&&step===i){fit();if(!i)scrollBox.scrollTop=0;return}
+  openPoet(b.dataset.poet,i);
+ }
+});
+const W=2392,H=1740;
+let zoom=1,ox=0,oy=0,width,height,minZoom;
+const clamp=(a,b,c)=>Math.min(c,Math.max(b,a));
+function fit(){
+ width=land.clientWidth;height=land.clientHeight;
+ if(!width||!height)return;
+ minZoom=Math.max(width/W,height/H);
+ const pts=city?cities.map(c=>c.xy):poet.stops.map(coord);
+ const range=d=>[Math.min(...pts.map(p=>p[d])),Math.max(...pts.map(p=>p[d]))];
+ const [l,r]=range('x'),[t,b]=range('y');
+ zoom=clamp(Math.min((width-Math.min(width*.34,220))/(r-l||1),(height-Math.min(height*.34,177))/(b-t||1)),minZoom,1.36);
+ const focus=city?city.xy:coord(poet.stops[step]);
+ ox=clamp(width*.5-(l+r)*zoom/2,Math.min(.23*width,115)-focus.x*zoom,width-Math.min(.23*width,115)-focus.x*zoom);
+ oy=clamp(height*.5-(t+b)*zoom/2,Math.min(.23*height,92)-focus.y*zoom,height-Math.min(.23*height,92)-focus.y*zoom);
+ draw()
+}
+const screen=p=>({x:Math.round(ox+p.x*zoom),y:Math.round(oy+p.y*zoom)});
+const provinces=[
+ ['巴 蜀',104.6,30.1],['关 中',108.4,34.95],['齐 鲁',117.3,36.7],['荆 楚',112.5,30.4],['两 浙',120.3,28.6],['江 淮',117.5,32.7],['岭 南',112.3,23.4],['河 东',112,37.8],['幽 燕',116.4,40.2],
+ ['东 海',124.1,29.1,1],['南 海',115.8,19.2,1],['长 江',116.6,30,1],['黄 河',114.3,35.1,1],['汉 水',112,32,1]
+];
+function draw(){
+ ox=clamp(ox,width-W*zoom,0);oy=clamp(oy,height-H*zoom,0);
+ terrain.style.cssText=`width:${W*zoom}px;height:${H*zoom}px;transform:translate(${ox}px,${oy}px)`;
+ const path=city?[]:poet.stops.map(s=>screen(coord(s)));
+ let route='';
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y;
+  if(Math.hypot(dx,dy)<3)continue;
+  route+=`M${a.x} ${a.y}Q${(a.x+b.x)/2-dy*.12} ${(a.y+b.y)/2+dx*.12} ${b.x} ${b.y} `;
+ }
+ svg.innerHTML=`<path d="${route}" fill="none" stroke="#fff4d1" stroke-width="4" opacity=".68"/><path d="${route}" stroke="#a1452c" fill="none" stroke-dasharray="7 4" stroke-linecap="round" stroke-width="2"/>`;
+ const boxes=[[0,0,Math.min(width*.38,255),height*.14],[width-74,0,width,94],[0,height-64,Math.min(width*.75,340),height],[width-71,height-160,width,height]];
+ const vacant=([l,t,r,b])=>l>=3&&t>=3&&r<width-3&&b<height-3&&!boxes.some(([x,y,u,v])=>l<u&&r>x&&b>y&&t<v);
+ const pins=cities.map(c=>{
+   const ns=city?[]:poet.stops.flatMap((s,i)=>s.city===c.city?[i]:[]);
+   const i=ns.includes(step)?step:ns[0],stop=i!==undefined,active=city?c===city:i===step;
+   let pos=stop?path[i]:screen(c.xy);
+   const label=stop?poet.stops[i].place:c.city;
+   return {...pos,c,label,stop,active,ns,rank:(active?200:0)+(stop?100:0)+c.names.size}
+ }).filter(p=>p.x>=0&&p.y>=0&&p.x<=width&&p.y<=height).sort((a,b)=>b.rank-a.rank);
+ const visible=[];
+ // Keep a leader at the true coordinate when neighbouring stops would cover each other.
+ let leaders='';
+ for(const pin of pins.filter(p=>p.stop)){
+  const radius=pin.ns.length>1?24:15,near=pins.filter(p=>p!==pin&&p.stop);
+  let origin={x:pin.x,y:pin.y};
+  const nearby=near.find(p=>Math.hypot(p.x-pin.x,p.y-pin.y)<radius+(p.ns.length>1?24:15)+6);
+  if(!nearby)continue;
+  const angle=Math.atan2(pin.y-nearby.y,pin.x-nearby.x);
+  outer:for(let d=22;d<=100;d+=8){
+   for(let off of [0,-.6,.6,-1.25,1.25,2,-2,3.14]){
+    const x=origin.x+Math.cos(angle+off)*d,y=origin.y+Math.sin(angle+off)*d;
+    if(!vacant([x-radius,y-16,x+radius,y+16]))continue;
+    if(near.some(p=>Math.hypot(x-p.x,y-p.y)<radius+(p.ns.length>1?24:15)+7))continue;
+    pin.x=x;pin.y=y;
+    leaders+=`<path d="M${origin.x} ${origin.y}L${x} ${y}" stroke="#8f321d" stroke-width="1.4"/><circle cx="${origin.x}" cy="${origin.y}" r="3.4" stroke="#fff2c8" fill="#96351f"/>`;
+    break outer;
+   }
+  }
+ }
+ if(leaders)svg.insertAdjacentHTML('beforeend',leaders);
+ for(let pin of pins){
+  let {x,y,active,stop}=pin,sz=pin.ns.length>1?25:stop||active?16:8;
+  if(!stop&&!active&&!vacant([x-sz,y-sz,x+sz,y+sz]))continue;
+  visible.push(pin);boxes.push([x-sz,y-sz,x+sz,y+sz]);
+ }
+ let html='';
+ for(const {x,y,c,label,stop,active,ns} of visible){
+  const large=stop||active,w=(large?18:16)*label.length+4,h=large?26:23,r=ns.length>1?29:large?19:11;
+  const shift=[[r,-h/2],[-w-r,-h/2],[-w/2,-r-h],[-w/2,r],[r-4,-r-h+5],[-w-r+4,-r-h+5],[r-5,r-4],[-w-r+5,r-4]];
+  const found=(large||city||zoom>.85||c.names.size>1)&&shift.find(([u,v])=>vacant([x+u-1,y+v,x+u+w+1,y+v+h]));
+  const [dx,dy]=found||shift[0];
+  if(found)boxes.push([x+dx-3,y+dy-1,x+dx+w+3,y+dy+h+1]);
+  const info=label+(label!==c.city?'（今'+c.city+'）':'')+' · '+c.names.size+' 位诗人';
+  html+=`<button class="pin ${stop?'stop':''} ${active?'active':''} ${c.names.size>=3?'major':''} ${ns.length>1?'multi':''}" data-city="${e(c.city)}" style="left:${x}px;top:${y}px" title="${e(info)}" aria-label="${e(info)}"><i>${stop?ns.map(k=>k+1).join('·'):''}</i><span style="transform:translate(${dx}px,${dy}px);display:${found||large?'block':'none'}">${e(label)}</span></button>`;
+ }
+ for(const [name,lon,lat,water] of provinces){
+   let {x,y}=screen(point(lon,lat));
+   if(!vacant([x-49,y-20,x+49,y+20]))continue;
+   boxes.push([x-49,y-20,x+49,y+20]);
+   html+=`<span class="regional ${water?'water':''}" style="left:${x}px;top:${y}px">${name}</span>`;
+ }
+ markers.innerHTML=html
+}
+function scale(k,x=width/2,y=height/2){
+ const next=clamp(zoom*k,minZoom,3.3);
+ ox=x-(x-ox)*next/zoom;oy=y-(y-oy)*next/zoom;zoom=next;draw()
+}
+$('#plus').onclick=()=>scale(1.3);$('#minus').onclick=()=>scale(1/1.3);$('#fit').onclick=fit;
+land.addEventListener('wheel',ev=>{
+ if(ev.ctrlKey||ev.metaKey)return;
+ ev.preventDefault();const box=land.getBoundingClientRect();
+ scale(Math.exp(-clamp(ev.deltaY,-160,160)*.0018),ev.clientX-box.left,ev.clientY-box.top)
+},{passive:false});
+let drag;
+land.onpointerdown=ev=>{
+ if(ev.button||ev.target.closest('button'))return;
+ drag={x:ev.clientX-ox,y:ev.clientY-oy};land.setPointerCapture(ev.pointerId)
+};
+land.onpointermove=ev=>{if(!drag)return;ox=ev.clientX-drag.x;oy=ev.clientY-drag.y;draw()};
+land.onlostpointercapture=land.onpointerup=land.onpointercancel=()=>{drag=null};
+window.addEventListener('hashchange',show);
+show();
+new ResizeObserver(fit).observe(land);

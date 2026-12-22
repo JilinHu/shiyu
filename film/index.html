@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>诗遇 · 雨中诗画</title>
+<style>
+@font-face{font-family:RainBrush;src:url("rain.woff2") format("woff2")}
+
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#030b14;display:grid;place-items:center;color:#e8e5da;font:16px Song,"Songti SC",SimSun,serif}
+main{position:relative;width:min(100%,calc((100dvh - 154px)*2));background:#061321;box-shadow:0 0 96px #08213766}
+canvas{display:block;width:100%;aspect-ratio:2/1;cursor:pointer}
+footer{padding:0 3% 6px;background:linear-gradient(#071728,#050f1b);transition:opacity .45s;position:relative}
+.track{position:relative;top:4px;height:22px;display:flex;align-items:center}
+.track:before{content:'';height:2px;width:100%;border-radius:2px;background:linear-gradient(to right,#e1bf86 0 var(--pos),#7893a455 var(--pos) 100%)}
+.track i{position:absolute;border:1px solid #8d9699;width:6px;height:6px;background:#102436;transform:rotate(45deg)}
+.track:after{position:absolute;left:var(--pos);content:'';width:9px;height:9px;transform:translateX(-50%);border-radius:50%;background:#ffe2ae;box-shadow:0 0 8px #ffd49480}
+input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2}
+.track:focus-within{outline:1px solid #f3dfbe}
+.bar, .set,nav, button{display:flex;align-items:center}
+.bar{height:64px;justify-content:space-between}
+.set{gap:10px}
+button{cursor:pointer;background:none;color:#b3c2cb;padding:6px;justify-content:center;gap:8px;min-width:36px;min-height:36px;border:none;font:inherit;letter-spacing:2px;white-space:nowrap}
+button:hover,button:focus-visible,button[aria-current=true]{color:#ffdea4}
+button:focus-visible{outline:1px solid #deb588}
+svg{height:21px;width:21px;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;fill:none}
+#play{width:42px;height:42px;border-radius:50%;color:#101f2a;background:#f0d8a6}
+#play:hover{background:#ffe4b7}#play svg{fill:currentColor;stroke-width:.9}
+#clock{font:14px Georgia,serif;letter-spacing:1px;font-variant-numeric:tabular-nums;color:#bacbd5}
+nav{position:absolute;left:50%;transform:translateX(-50%);gap:clamp(8px,3.2vw,62px)}
+nav button{font-size:17px}
+nav button:before{content:'';width:4px;height:4px;transform:rotate(45deg);border:1px solid #5f7784}
+nav button[aria-current=true]:before{background:#ffd392;border-color:#ffd392}
+#lyrics{font:22px RainBrush,serif;letter-spacing:0}
+#read{font:17px "Songti SC","SimSun",serif;letter-spacing:.08em;gap:5px}
+#read[aria-pressed=true]{color:#ffe0a7}
+#read[aria-pressed=false] svg{opacity:.55}
+#read svg{height:18px;width:18px}
+@media(max-width:1000px){nav{gap:9px}.set{gap:4px}}
+@media(max-width:805px){nav{display:none}}
+[aria-pressed=false]{opacity:.6}
+main:fullscreen{background:black;width:100vw;display:grid;place-items:center}
+main:fullscreen canvas{max-height:100vh;width:min(200vh,100vw)}
+main:fullscreen footer{position:absolute;bottom:0;width:100%;background:linear-gradient(transparent,#020a13e0);padding-top:25px}
+main:fullscreen.quiet footer:not(:focus-within){opacity:0}
+main:fullscreen.quiet{cursor:none}main:fullscreen.quiet canvas{cursor:none}
+@media(max-width:850px){nav{gap:4px}.set{gap:3px}nav button{font-size:14px;letter-spacing:1px}}
+@media(max-width:680px){nav{display:none}.bar{height:52px}#clock{font-size:12px}}
+
+a{color:#ddd0b1;text-decoration:none}a:hover{color:#ffedcd}
+header{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 2.8%;gap:1em;background:#091722;letter-spacing:2px}
+header strong{font-size:17px;font-weight:400;letter-spacing:3px}header a{display:flex;align-items:center;gap:8px}
+header img{width:26px}main:fullscreen header{display:none}
+#begin{position:absolute;left:50%;top:calc(50% - 18px);transform:translate(-50%,-50%);background:#10212c9c;border-radius:40px;border:1px solid #ffe8b4cc;padding:12px 22px;color:#ffedc9;backdrop-filter:blur(6px);font-size:19px}
+#begin:enabled:hover{background:#0a1e2fe0}
+[hidden]{display:none!important}
+@media(max-width:670px){header{font-size:13px}header strong{font-size:14px;letter-spacing:0}header img,#clock{display:none}}
+</style></head>
+<body>
+<main id="player" aria-label="诗词动画">
+<header><a href="../" id="back">‹ <img alt="" src="../seal.svg">诗遇</a><strong></strong><a id="detail">查看解读 ›</a></header>
+<canvas width="1440" height="720" aria-label="水墨动画，单击播放或暂停"></canvas><button id="begin" aria-label="播放动画" disabled>载入画卷…</button>
+<footer>
+<div class="track" style="--pos:0%"><input id="time" type="range" min="0" max="48" value="0" step=".01" aria-label="播放进度"></div>
+<div class="bar">
+<div class="set">
+<button id="play" aria-label="播放" title="播放（空格）"><svg viewBox="0 0 24 24"><path d="M7 4.6 19.5 12 7 19.4Z"/></svg></button>
+<button id="start" aria-label="重新播放" title="重新播放"><svg viewBox="0 0 24 24"><path d="M4 9a8.7 8.7 0 1 1 .2 6M4 3v6h6"/></svg></button>
+<span id="clock"></span>
+</div>
+<nav aria-label="分段观看"><button></button><button></button><button></button><button></button></nav>
+<div class="set">
+<button id="read" title="关闭合成朗诵（R）" aria-label="朗诵" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 10v4M7.5 6v12M12 2v20M16.5 7v10M21 9v6"/></svg>朗诵</button>
+<button id="lyrics" title="隐藏诗句" aria-label="诗句" aria-pressed="true">诗</button>
+<button id="sound" title="关闭配乐（M）" aria-label="配乐与雨声" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M8 17V5l12-3v13M8 9l12-3"/><ellipse cx="5" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/></svg></button>
+<button id="full" aria-label="全屏" title="全屏（F）"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+</div>
+</div>
+</footer></main>
+<script src="cues.js"></script><script src="music.js"></script><script src="ink.js"></script><script src="player.js"></script></body></html>

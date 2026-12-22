@@ -1,6 +1,8 @@
 'use strict';
 const $=sel=>document.querySelector(sel);
 const glyphs={
+ map:'<path d="m2.5 5.5 6.3-2.7 6.4 2.7 6.3-2.7v15.7l-6.3 2.7-6.4-2.7-6.3 2.7ZM8.8 2.8v15.7m6.4-13v15.7"/>',
+ play:'<circle cx="12" cy="12" r="9.4"/><path d="m10 8 6 4-6 4Z" fill="currentColor" stroke-width="1"/>',
  book:'<path d="M12 6.2C9 4 5 3.7 2 4.8v14.1c3.3-1.1 6.7-.7 10 1.5 3.3-2.2 6.7-2.6 10-1.5V4.8C19 3.7 15 4 12 6.2Zm0 0v14"/>',
  calendar:'<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M7.5 3v4m9-4v4M3 10h18M7.5 14h.1m4.4 0h.1m4.4 0h.1M7.5 17.5h.1m4.4 0h.1"/>',
  today:'<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M7.5 3v4m9-4v4M3 10h18M9 15.5l2 2 4-4"/>',
@@ -146,8 +148,12 @@ function bookmark(p){
  const yes=saved.has(p.id);
  return tool('save','bookmark',(yes?'取消收藏':'收藏')+'《'+esc(p.title)+'》',p.id,yes)
 }
-function controls(p){
- return `<div class="tools">${tool('copy','copy','复制《'+esc(p.title)+'》原文',p.id)}${bookmark(p)}</div>`;
+const films=new Set(['C5','G17','R0','O11']);
+function filmLink(p){
+ return films.has(p.id)?`<a class="watch" href="film/?poem=${p.id}" aria-label="看动画《${esc(p.title)}》">${icon('play')}看动画</a>`:'';
+}
+function controls(p,inReader=false){
+ return `<div class="tools">${inReader?filmLink(p):''}${tool('copy','copy','复制《'+esc(p.title)+'》原文',p.id)}${bookmark(p)}</div>`;
 }
 function toggleFavorite(p){
  const adding=!saved.has(p.id);
@@ -187,7 +193,10 @@ function card(p){
     <div class="card-title"><h2 class="${p.title.length>=13?'long-title':p.title.length>=10?'compact':''}">${title}</h2></div>
     <div class="card-meta">${author(p)}${controls(p)}</div>
     <div class="original">${rows.map(t=>'<p>'+verse(p,t)+'</p>').join('')}</div>
-    <button class="read" data-id="${p.id}" data-action="read" aria-label="查看《${esc(p.title)}》解读">${icon('book')}查看解读</button>
+    <div class="card-actions">
+      <button class="read" data-id="${p.id}" data-action="read" aria-label="查看《${esc(p.title)}》解读">${icon('book')}查看解读</button>
+      ${filmLink(p)}
+    </div>
   </article>`
 }
 function renderDay(){
@@ -271,7 +280,7 @@ function reading(p,push=true){
  const source=fromList?null:home.querySelector('[data-poem="'+p.id+'"]');
  const label=fromList?(view==='saved'?'返回收藏':'返回搜索结果'):'返回诗词';
  const rows=p.lines.map((line,i)=>`<div class="verse-row"><p class="verse-source">${verse(p,line)}</p><p class="meaning">${esc(p.meanings[i])}</p></div>`).join('');
- const page=`<div class="reader-bar"><div class="wrap"><button class="text-button" data-action="return-reader">${icon('left')}${label}</button>${controls(p)}</div></div>
+ const page=`<div class="reader-bar"><div class="wrap"><button class="text-button" data-action="return-reader">${icon('left')}${label}</button>${controls(p,true)}</div></div>
  <article class="sheet wrap">
   <div class="sheet-heading">${art(p)}<h1 id="reading-title">${esc(p.title)}</h1>${author(p)}</div>
   <section class="parallel" aria-label="原文与逐句译文">
@@ -296,6 +305,13 @@ function reading(p,push=true){
 }
 function returnToList(){
  if(!activeReader)return;
+ if(location.search){
+   const url=new URL(location.href);
+   if(url.searchParams.has('read')){
+     url.searchParams.delete('read');
+     history.replaceState(null,'',url);
+   }
+ }
  closeGloss();
  const {from,id,y}=activeReader;
  const dest=from?null:home.querySelector('[data-poem="'+id+'"]');
@@ -378,7 +394,7 @@ panel.addEventListener('click',e=>{
  }
 });
 document.addEventListener('click',e=>{
- if(e.target.closest('#gloss'))return;
+ if(e.target.closest('#gloss,a[href]'))return;
  const el=e.target.closest('[data-action]');
  if(el?.dataset.action==='gloss'){
   if(el===marked&&pinned)closeGloss();
@@ -424,6 +440,10 @@ function midnight(){
  setTimeout(midnight,wait)
 }
 renderDay();midnight();
+if(location.search){
+ const requested=get(new URLSearchParams(location.search).get('read'));
+ if(requested)reading(requested,false);
+}
 
 // A second visit can use the same URL while the network is unavailable.
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) {

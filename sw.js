@@ -1,7 +1,7 @@
 // Cache only the files of this reader, never other pages on the same origin.
 const base = new URL('./', self.location.href);
 const prefix = 'shiyu-reader:' + base.pathname + ':';
-const release = '5';
+const release = '6';
 const version = prefix + release;
 const assets = [
   'index.html', 'app.js', 'poems.js', 'style.css', 'seal.svg',
@@ -36,12 +36,36 @@ self.addEventListener('activate', event => {
     }
   })());
 });
+// Keep the daily reader small. The atlas and individual films are stored only
+// after opening them. Their query parameters select content in the page itself.
+async function onDemand(request,key) {
+  try {
+    const live = await fetch(request);
+    if (live.status === 200 && !live.redirected) {
+      try {
+        const cache = await caches.open(version);
+        await cache.put(key,live.clone());
+      } catch { /* Storage may be full. Keep serving the network response. */ }
+    }
+    return live;
+  } catch (error) {
+    const saved = await caches.match(key,{cacheName:version});
+    if (saved) return saved;
+    throw error;
+  }
+}
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (!url.href.startsWith(base.href)) return;
   if(req.mode==='navigate'||url.search==='?v='+release)url.search='';
   const key = url.href === base.href ? assets[0] : url.href;
+  const path = url.pathname.slice(base.pathname.length);
+  if (/^(?:atlas(?:-data)?\.(?:html|css|js)|art\/geography\.webp|film\/(?:[\w.-]+\.(?:html|js|css|avif|ogg|woff2))?)$/.test(path)) {
+    event.respondWith(onDemand(req,key));
+    return;
+  }
   if (!assets.includes(key)) return;
   event.respondWith((async () => {
     // The HTML selects a matching, versioned script, anthology and stylesheet.

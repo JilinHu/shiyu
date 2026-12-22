@@ -15,7 +15,8 @@ html{color:var(--ink);background:var(--paper);font-family:"PingFang SC","Microso
 body,h1,h2,h3,p{margin:0}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;padding:0;gap:8px;-webkit-tap-highlight-color:transparent;transition:background .18s,color .18s,box-shadow .18s,border-color .18s}
-button:focus-visible,input:focus-visible{outline:2px solid var(--forest);outline-offset:3px}
+a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;transition:background .18s,color .18s,border-color .18s}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--forest);outline-offset:3px}
 svg{display:block;width:21px;height:21px;flex:none}
 button:active{transform:translateY(1px)}
 ::selection{background:#b6d5c7;color:#123a30}
@@ -27,7 +28,7 @@ header{background:linear-gradient(100deg,#c2d1b699,#f1e3c666 57%,#c7d4bd99);posi
 .brand{font-family:var(--brush);color:#1a302d;font-size:2.25rem;line-height:1;gap:10px;letter-spacing:.08em;margin-right:auto}
 .brand img{transform:rotate(-3deg);width:35px;height:35px}
 nav{display:flex;align-self:stretch;align-items:stretch;gap:clamp(26px,3.3vw,50px)}
-nav button{color:#394d45;letter-spacing:.055em;position:relative;gap:9px}
+nav>*{color:#394d45;letter-spacing:.055em;position:relative;gap:9px;white-space:nowrap}
 nav button[aria-current=page]{font-weight:600;color:var(--forest)}
 nav button[aria-current=page]:after{content:"";height:3px;background:var(--forest);position:absolute;left:0;right:0;bottom:0;border-radius:3px 3px 0 0}
 nav svg{width:19px;height:19px}
@@ -103,7 +104,11 @@ h2{font:600 clamp(1.68rem,2.15vw,2.06rem)/1.5 var(--serif);letter-spacing:.055em
 .poem:nth-child(4) .original p{text-shadow:0 0 6px #f7e3d9cc,0 0 2px #f7e3d9d9}
 .poem.wide .original{font-size:clamp(1.085rem,1.36vw,1.31rem);letter-spacing:.01em;line-height:2.09}
 .short .original{letter-spacing:.12em}
-.read{margin-top:auto;background:var(--forest);color:#fffef9;padding:0 21px;min-height:45px;border-radius:8px;letter-spacing:.08em;gap:10px;font-size:1rem}
+.card-actions{display:flex;align-items:stretch;gap:12px;margin-top:auto}
+.read{background:var(--forest);color:#fffef9;padding:0 21px;min-height:45px;border-radius:8px;letter-spacing:.08em;gap:10px;font-size:1rem}
+.watch{color:#174f46;border:1px solid #225a4da8;background:#fff8e84d;border-radius:8px;gap:8px;padding:0 16px;letter-spacing:.06em;white-space:nowrap}
+.watch svg{width:20px;height:20px}
+.reader-bar .watch{min-height:37px;font-size:.96rem}
 .read svg{width:20px;height:20px}
 .return{text-align:center;margin-top:25px}
 .quiet,.text-button{color:var(--forest);letter-spacing:.035em}
@@ -232,7 +237,8 @@ h3{font:600 1.23rem/1.6 var(--serif);letter-spacing:.07em;margin-bottom:13px;col
 @media (hover:hover){
  .icon-btn:hover,.grid-days button:enabled:not([aria-pressed=true]):hover{background:#32705a10;color:var(--forest)}
  .marked:hover{color:var(--cinnabar)}
- nav button:hover,.item button:first-child:hover,.date:hover{color:var(--forest)}
+ nav>*:hover,.item button:first-child:hover,.date:hover{color:var(--forest)}
+ .watch:hover{background:#c7d8bf;border-color:var(--forest)}
  .read:hover{background:#164f48;box-shadow:0 5px 18px #103a3020}
  #cards .poem:hover{box-shadow:inset 0 0 0 5px #ffeec44a,0 12px 34px #20362435;border-color:#566d55ad}
  .poem:hover .painting{transform:scale(1.02)}
@@ -278,8 +284,8 @@ h3{font:600 1.23rem/1.6 var(--serif);letter-spacing:.07em;margin-bottom:13px;col
  .brand{font-size:1.84rem;gap:7px}
  .brand img{width:29px;height:29px}
  nav{gap:21px}
- nav button{font-size:.94rem;letter-spacing:.025em}
- nav button svg{display:none}
+ nav>*{font-size:.94rem;letter-spacing:.025em}
+ nav svg{display:none}
  .search-toggle{margin-left:22px}
  .search-toggle:before{display:none}
  .scenery{height:217px;margin-bottom:13px}
@@ -298,11 +304,9 @@ h3{font:600 1.23rem/1.6 var(--serif);letter-spacing:.07em;margin-bottom:13px;col
  .head-row{height:60px}
  .brand{font-size:1.7rem;letter-spacing:.025em}
  .brand img{width:26px;height:26px}
- nav{gap:15px}
- nav button{font-size:.88rem;letter-spacing:0}
+ nav{gap:clamp(7px,3vw,15px)}
+ nav>*{font-size:.88rem;letter-spacing:0}
  nav button:first-child{display:none}
- nav button svg{display:inline-block;width:17px;height:17px}
- nav button{gap:5px}
  .search-toggle{margin-left:9px}
  .search-toggle svg{width:21px;height:21px}
  .scenery{height:180px;margin-bottom:10px}
@@ -326,6 +330,7 @@ h3{font:600 1.23rem/1.6 var(--serif);letter-spacing:.07em;margin-bottom:13px;col
  .poem:not(.short) .painting{mask-image:linear-gradient(150deg,transparent 28%,#0001 53%,#000 78%)}
  .poem.long .art1{mask-image:linear-gradient(143deg,transparent 34%,#0002 53%,black 73%);width:65%}
  .read{min-height:41px;padding:0 16px;gap:8px;font-size:.94rem}
+ .watch{font-size:.94rem;gap:6px;padding:0 12px}
  .read svg{width:18px;height:18px}
  dialog{border-radius:14px;max-width:calc(100vw - 18px)}
  .panel-body{max-height:91dvh}
@@ -338,7 +343,9 @@ h3{font:600 1.23rem/1.6 var(--serif);letter-spacing:.07em;margin-bottom:13px;col
  #notice{font-size:.875rem;padding:10px 12px}
 }
 @media(max-width:370px){
- nav button svg{display:none}
+ .brand img{display:none}
+ .card-actions{gap:8px}
+ .card-actions>*{padding-inline:11px}
  .poem{padding:18px 15px}
  .card-title h2{font-size:1.35rem}
  .original{font-size:1.08rem}

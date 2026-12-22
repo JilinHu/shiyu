@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>诗人地图 · 诗遇</title>
+<link rel="icon" href="seal.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="art/geography.webp">
+<link rel="stylesheet" href="atlas.css?v=6">
+<script src="atlas-data.js?v=6" defer></script>
+<script src="atlas.js?v=6" defer></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img src="seal.svg" width="34" height="34" alt="">诗遇</a>
+  <h1>诗人地图</h1>
+  <div class="summary">唐宋十六家 <i></i> 四十八地</div>
+  <a class="home" href="./">‹　返回今日诗词</a>
+</header>
+<div class="browse">
+  <nav id="poets" aria-label="选择诗人"></nav>
+  <div class="locations">
+    <label for="city">按地点读诗</label>
+    <select id="city" aria-label="选择地点"></select>
+    <div class="popular">
+     <button data-city="杭州">杭州</button><button data-city="西安">西安</button><button data-city="成都">成都</button>
+    </div>
+  </div>
+</div>
+<main>
+ <section class="left" aria-label="唐宋诗人行迹图">
+  <div id="land">
+   <div id="terrain"></div>
+   <svg id="routes" aria-hidden="true"></svg>
+   <div id="markers"></div>
+   <div class="cartouche" aria-hidden="true">山河行迹<span>唐宋</span></div>
+   <div class="compass" aria-hidden="true">北<svg width="31" height="37" viewBox="0 0 32 40"><path fill="currentColor" d="M16 0 23 29 16 23 9 29Z"/><path stroke="currentColor" fill="none" d="M16 20V38M0 20H32"/><circle stroke="currentColor" cx="16" cy="20" r="10" fill="none"/></svg></div>
+   <div class="map-tools"><button id="plus" aria-label="放大地图">＋</button><button id="minus" aria-label="缩小地图">−</button><button id="fit" aria-label="重置地图" title="重置视野"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 4H4V9M15 4H20V9M9 20H4V15M15 20H20V15"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+   <div class="legend"><span id="legend"></span><span>点击地名，读历代作品</span></div>
+  </div>
+  <div class="caption">
+   <span>地名依时代标注，连线仅示先后。山川海岸参照今貌。</span>
+   <a href="https://www.naturalearthdata.com/downloads/50m-physical-vectors/" target="_blank" rel="noopener">底图数据 · Natural Earth ↗</a>
+  </div>
+ </section>
+ <aside id="side" aria-label="生平与作品"><div id="intro" aria-live="polite"></div><div id="scroll" tabindex="0"><div id="entries"></div></div></aside>
+</main>
+</body></html>
