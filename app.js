@@ -49,7 +49,9 @@ function lunar(date){
     return '农历'+(parts.yearName?parts.yearName+'年':'')+parts.month+str;
   }catch{return ''}
 }
-const get=id=>POEMS.find(p=>p.id===id);
+// The map has further readings outside the rotating daily selection.
+const allWorks=typeof MAP_WORKS==='undefined'?POEMS:POEMS.concat(MAP_WORKS);
+const get=id=>allWorks.find(p=>p.id===id);
 let realDay=today(),day=latestEdition(realDay), cursor,view='';
 const favKey='shiyu:saved:1';
 function savedItems(){
@@ -271,14 +273,14 @@ function sheetChange(change,card,toReader){
    changing=false;
  }
 }
-function reading(p,push=true){
+function reading(p,push=true,fromAtlas=false){
  if(changing||activeReader)return;
  closeGloss();
  const fromList=['search','saved'].includes(view);
- const state={id:p.id,y:window.scrollY,from:fromList?{mode:view,query:$('#query')?.value,scroll:body.scrollTop}:null};
+ const state={id:p.id,y:window.scrollY,fromAtlas,from:fromList?{mode:view,query:$('#query')?.value,scroll:body.scrollTop}:null};
  if(panel.open)panel.close();
- const source=fromList?null:home.querySelector('[data-poem="'+p.id+'"]');
- const label=fromList?(view==='saved'?'返回收藏':'返回搜索结果'):'返回诗词';
+ const source=fromList||fromAtlas?null:home.querySelector('[data-poem="'+p.id+'"]');
+ const label=fromAtlas?'返回诗人地图':fromList?(view==='saved'?'返回收藏':'返回搜索结果'):'返回诗词';
  const rows=p.lines.map((line,i)=>`<div class="verse-row"><p class="verse-source">${verse(p,line)}</p><p class="meaning">${esc(p.meanings[i])}</p></div>`).join('');
  const page=`<div class="reader-bar"><div class="wrap"><button class="text-button" data-action="return-reader">${icon('left')}${label}</button>${controls(p,true)}</div></div>
  <article class="sheet wrap">
@@ -287,7 +289,7 @@ function reading(p,push=true){
     <div class="translation-heading"><div><h2>原文</h2><span>悬停在带红点的字词上看注释，单击可固定</span></div><h2>逐句译文</h2></div>
     ${rows}
   </section>
-  <section class="insight"><h2>诗意赏析</h2><p>${esc(p.insight)}</p></section>
+  <section class="insight"><h2>${p.type==='文'?'文章赏析':'诗意赏析'}</h2><p>${esc(p.insight)}</p></section>
   <section class="scene"><h2>${icon('leaf')}何时吟诵</h2><p>${esc(p.scene).replace(/“([^”]+)”/g,'<strong>“$1”</strong>')}</p></section>
  </article>`;
  if(push){
@@ -331,6 +333,20 @@ function returnToList(){
 }
 function exitReader(){
  if(!activeReader||changing)return;
+ if(activeReader.fromAtlas){
+  // Back reuses the map history entry, including its scroll and zoom. A copied
+  // link or new tab has no such entry, so reconstruct the same map route.
+  const atlas=new URL('atlas.html',location.href);
+  const nav=window.navigation;
+  const previous=nav?.entries()[nav.currentEntry.index-1]?.url||document.referrer;
+  if(history.length>1&&previous&&previous.split(/[?#]/)[0]===atlas.href){
+    history.back()
+  }else{
+    atlas.hash=location.hash;
+    location.replace(atlas.href)
+  }
+  return
+ }
  if(history.state?.readingId)history.back();
  else returnToList();
 }
@@ -364,10 +380,10 @@ function monthView(d){
 const normalize=t=>t.replace(/[\s。，、；·？！“”《》]/g,'').toLowerCase();
 function listResults(){
  const f=view==='saved',q=normalize($('#query')?.value||'');
- const items=f?[...saved].reverse().map(get):POEMS.filter(p=>normalize(p.title+p.author+p.dynasty+p.type+p.tag+p.lines.join('')).includes(q));
+ const items=f?[...saved].reverse().map(get):allWorks.filter(p=>normalize(p.title+p.author+p.dynasty+p.type+p.tag+p.lines.join('')).includes(q));
  let html='';
  if(!items.length)html=`<div class="empty">${icon(f?'bookmark':'search')}<h3>${f?'还没有收藏':'没有找到相关诗词'}</h3><p>${f?'点一下诗词右上角的书签，就能在这里重读。':'试试别的诗名、作者或诗句。'}</p></div>`;
- else html=`<div class="count">共 ${items.length} 首${f?' · 收藏保存在当前浏览器中':''}</div>`+
+ else html=`<div class="count">共 ${items.length} ${items.some(p=>p.type==='文')?'篇':'首'}${f?' · 收藏保存在当前浏览器中':''}</div>`+
  items.map(p=>`<div class="item">
  <button data-id="${p.id}" data-action="read"><strong>${esc(p.title)}</strong><span>${p.dynasty} · ${p.author}</span>
  <small>${esc(p.lines.find(l=>normalize(l).includes(q))||p.lines[0])}</small></button>${bookmark(p)}</div>`).join('');
@@ -441,8 +457,8 @@ function midnight(){
 }
 renderDay();midnight();
 if(location.search){
- const requested=get(new URLSearchParams(location.search).get('read'));
- if(requested)reading(requested,false);
+ const params=new URLSearchParams(location.search),requested=get(params.get('read'));
+ if(requested)reading(requested,false,params.get('from')==='atlas');
 }
 
 // A second visit can use the same URL while the network is unavailable.

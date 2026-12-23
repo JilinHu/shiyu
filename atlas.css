@@ -25,7 +25,7 @@ option{background:#f1e5c8;font:15px 'Microsoft YaHei',sans-serif}
 .popular{display:flex;font-size:14px;letter-spacing:.14em;gap:1.6em;grid-column:1/-1;justify-content:end;color:var(--pine)}
 main{min-height:0;flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(395px,34vw,595px)}
 .left{min-width:0;display:flex;flex-direction:column}
-#land{position:relative;isolation:isolate;overflow:hidden;flex:1;background:#e8d3a5;cursor:grab;touch-action:none;user-select:none}
+#land{position:relative;isolation:isolate;overflow:hidden;overflow:clip;overflow-anchor:none;flex:1;background:#e8d3a5;cursor:grab;touch-action:none;user-select:none}
 #land:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 50px #714a1d2b;pointer-events:none}
 #land:active{cursor:grabbing}
 #terrain{position:absolute;top:0;left:0;background:url(art/geography.webp) center / 100% 100%;will-change:transform}
@@ -64,7 +64,7 @@ h2 b{font:19px var(--brush);color:#a13b25;border:1px solid #af4931;border-radius
 h2 small{font:15px var(--serif);letter-spacing:.04em;color:#405345}
 h2 button{margin-left:auto;font:15px var(--serif);color:var(--pine);letter-spacing:0}
 #intro p{margin-top:10px;font-size:16px;line-height:1.72}
-#scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 6.5% 20px 8%;scrollbar-color:#7f8e73 #efe3c5;scrollbar-width:thin}
+#scroll{min-height:0;overflow-y:auto;overflow-anchor:none;overscroll-behavior:contain;padding:0 6.5% 20px 8%;scrollbar-color:#7f8e73 #efe3c5;scrollbar-width:thin}
 #entries{position:relative;border-left:1px solid #a19268a1}
 article{padding:23px 0 21px 29px;position:relative}
 article+article:before{content:'';position:absolute;top:0;right:0;left:29px;border-top:1px dashed var(--rule)}
@@ -82,7 +82,6 @@ article p{line-height:1.85;font-size:16px;color:#37483d}
 .work a:hover{color:var(--red);text-decoration:underline}
 .work a span{font-size:13px;white-space:nowrap}
 .work q{display:block;quotes:none;margin-top:4px;font-size:17px;line-height:1.7;color:#4b3821}
-.work a.source{font-size:13px;color:#626956;white-space:nowrap;margin-left:10px}
 .to-city{font-size:14px;margin-top:14px;color:var(--pine)}
 @media(max-width:1170px){.locations{gap:5px}.locations label{display:none}.browse{gap:2vw}.caption{font-size:11px}nav button{font-size:15px}#intro{padding-block:16px}.locations{grid-template-columns:1fr}}
 @media(max-height:740px){.browse{padding-block:6px}header{height:52px}#intro{padding-block:12px}#intro p{margin-top:6px;font-size:15px}h2{font-size:32px}.legend{bottom:12px}.cartouche{font-size:34px}}

@@ -17,8 +17,7 @@ const poets = [
           {
             "title": "访戴天山道士不遇",
             "quote": "树深时见鹿，溪午不闻钟。",
-            "id": "P8",
-            "url": "https://www.guwendao.net/shiwenv_42922f4a051f.aspx"
+            "id": "P8"
           }
         ]
       },
@@ -34,8 +33,7 @@ const poets = [
           {
             "title": "黄鹤楼送孟浩然之广陵",
             "quote": "孤帆远影碧空尽，唯见长江天际流。",
-            "id": "A4",
-            "url": "https://www.guwendao.net/shiwenv_d3f231047aef.aspx"
+            "id": "A4"
           }
         ]
       },
@@ -51,8 +49,7 @@ const poets = [
           {
             "title": "春夜洛城闻笛",
             "quote": "此夜曲中闻折柳，何人不起故园情？",
-            "id": "A9",
-            "url": "https://www.guwendao.net/shiwenv_be1894114330.aspx"
+            "id": "A9"
           }
         ]
       },
@@ -68,8 +65,7 @@ const poets = [
           {
             "title": "月下独酌四首·其一",
             "quote": "举杯邀明月，对影成三人。",
-            "id": "I2",
-            "url": "https://www.guwendao.net/shiwenv_3185407c5519.aspx"
+            "id": "I2"
           }
         ]
       },
@@ -85,8 +81,7 @@ const poets = [
           {
             "title": "宣州谢朓楼饯别校书叔云",
             "quote": "长风万里送秋雁，对此可以酣高楼。",
-            "id": "I0",
-            "url": "https://www.guwendao.net/shiwenv_731e2a19594e.aspx"
+            "id": "I0"
           }
         ]
       },
@@ -102,8 +97,7 @@ const poets = [
           {
             "title": "与夏十二登岳阳楼",
             "quote": "雁引愁心去，山衔好月来。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_974b75de0457.aspx"
+            "id": "MT01"
           }
         ]
       }
@@ -127,8 +121,7 @@ const poets = [
           {
             "title": "登兖州城",
             "quote": "浮云连海岱，平野入青徐。",
-            "id": "H7",
-            "url": "https://www.guwendao.net/shiwenv_15094d5bf256.aspx"
+            "id": "H7"
           }
         ]
       },
@@ -144,8 +137,7 @@ const poets = [
           {
             "title": "春望",
             "quote": "烽火连三月，家书抵万金。",
-            "id": "A14",
-            "url": "https://www.guwendao.net/shiwenv_89d3a63c6d7f.aspx"
+            "id": "A14"
           }
         ]
       },
@@ -161,8 +153,7 @@ const poets = [
           {
             "title": "月夜忆舍弟",
             "quote": "露从今夜白，月是故乡明。",
-            "id": "A23",
-            "url": "https://www.guwendao.net/shiwenv_ad6f7cfa10c2.aspx"
+            "id": "A23"
           }
         ]
       },
@@ -178,8 +169,7 @@ const poets = [
           {
             "title": "春夜喜雨",
             "quote": "随风潜入夜，润物细无声。",
-            "id": "A15",
-            "url": "https://www.guwendao.net/shiwenv_d48451f00541.aspx"
+            "id": "A15"
           }
         ]
       },
@@ -195,8 +185,7 @@ const poets = [
           {
             "title": "登高",
             "quote": "无边落木萧萧下，不尽长江滚滚来。",
-            "id": "A19",
-            "url": "https://www.guwendao.net/shiwenv_eeb217f8cb2d.aspx"
+            "id": "A19"
           }
         ]
       },
@@ -212,8 +201,7 @@ const poets = [
           {
             "title": "登岳阳楼",
             "quote": "亲朋无一字，老病有孤舟。",
-            "id": "A25",
-            "url": "https://www.guwendao.net/shiwenv_c05fb9a17f71.aspx"
+            "id": "A25"
           }
         ]
       }
@@ -237,8 +225,7 @@ const poets = [
           {
             "title": "观刈麦",
             "quote": "足蒸暑土气，背灼炎天光。",
-            "id": "M2",
-            "url": "https://www.guwendao.net/shiwenv_796882166eaf.aspx"
+            "id": "M2"
           }
         ]
       },
@@ -254,8 +241,7 @@ const poets = [
           {
             "title": "大林寺桃花",
             "quote": "人间四月芳菲尽，山寺桃花始盛开。",
-            "id": "B24",
-            "url": "https://www.guwendao.net/shiwenv_5e26797704a7.aspx"
+            "id": "B24"
           }
         ]
       },
@@ -271,8 +257,7 @@ const poets = [
           {
             "title": "钱塘湖春行",
             "quote": "几处早莺争暖树，谁家新燕啄春泥。",
-            "id": "B20",
-            "url": "https://www.guwendao.net/shiwenv_af218ed70405.aspx"
+            "id": "B20"
           }
         ]
       },
@@ -288,8 +273,7 @@ const poets = [
           {
             "title": "正月三日闲行",
             "quote": "黄鹂巷口莺欲语，乌鹊河头冰欲销。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_3fa07128738a.aspx"
+            "id": "MT02"
           }
         ]
       },
@@ -305,8 +289,7 @@ const poets = [
           {
             "title": "醉赠刘二十八使君",
             "quote": "为我引杯添酒饮，与君把箸击盘歌。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_122c9a0c21f7.aspx"
+            "id": "MT03"
           }
         ]
       },
@@ -322,8 +305,7 @@ const poets = [
           {
             "title": "忆江南·江南好",
             "quote": "日出江花红胜火，春来江水绿如蓝。",
-            "id": "F13",
-            "url": "https://www.guwendao.net/shiwenv_6ad0636b01a9.aspx"
+            "id": "F13"
           }
         ]
       }
@@ -347,8 +329,7 @@ const poets = [
           {
             "title": "九月九日忆山东兄弟",
             "quote": "遥知兄弟登高处，遍插茱萸少一人。",
-            "id": "B3",
-            "url": "https://www.guwendao.net/shiwenv_d75a706935de.aspx"
+            "id": "B3"
           }
         ]
       },
@@ -364,8 +345,7 @@ const poets = [
           {
             "title": "凉州赛神",
             "quote": "健儿击鼓吹羌笛，共赛城东越骑神。",
-            "id": "",
-            "url": "https://www.sou-yun.cn/Query.aspx?id=9079&type=poem1"
+            "id": "MT04"
           }
         ]
       },
@@ -381,8 +361,7 @@ const poets = [
           {
             "title": "送元二使安西",
             "quote": "劝君更尽一杯酒，西出阳关无故人。",
-            "id": "B2",
-            "url": "https://sou-yun.cn/Query.aspx?id=9090&type=poem"
+            "id": "B2"
           }
         ]
       },
@@ -398,8 +377,7 @@ const poets = [
           {
             "title": "汉江临泛",
             "quote": "郡邑浮前浦，波澜动远空。",
-            "id": "I12",
-            "url": "https://www.guwendao.net/shiwenv_d0c23694485b.aspx"
+            "id": "I12"
           }
         ]
       },
@@ -415,14 +393,12 @@ const poets = [
           {
             "title": "积雨辋川庄作",
             "quote": "漠漠水田飞白鹭，阴阴夏木啭黄鹂。",
-            "id": "I11",
-            "url": "https://www.guwendao.net/shiwenv_61ac7e419655.aspx"
+            "id": "I11"
           },
           {
             "title": "辛夷坞",
             "quote": "涧户寂无人，纷纷开且落。",
-            "id": "P19",
-            "url": "https://www.guwendao.net/shiwenv_04b7369a81eb.aspx"
+            "id": "P19"
           }
         ]
       }
@@ -446,8 +422,7 @@ const poets = [
           {
             "title": "秋词·其一",
             "quote": "晴空一鹤排云上，便引诗情到碧霄。",
-            "id": "B17",
-            "url": "https://www.guwendao.net/shiwenv_4995f2f0581b.aspx"
+            "id": "B17"
           }
         ]
       },
@@ -463,8 +438,7 @@ const poets = [
           {
             "title": "再授连州至衡阳酬柳柳州赠别",
             "quote": "去国十年同赴召，渡湘千里又分歧。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_9b8baae0c6bd.aspx"
+            "id": "MT05"
           }
         ]
       },
@@ -480,8 +454,7 @@ const poets = [
           {
             "title": "竹枝词二首·其一",
             "quote": "东边日出西边雨，道是无晴却有晴。",
-            "id": "P18",
-            "url": "https://www.guwendao.net/shiwenv_eac60a89b973.aspx"
+            "id": "P18"
           }
         ]
       },
@@ -497,8 +470,7 @@ const poets = [
           {
             "title": "酬乐天扬州初逢席上见赠",
             "quote": "沉舟侧畔千帆过，病树前头万木春。",
-            "id": "J5",
-            "url": "https://www.guwendao.net/shiwenv_f6c40e3d4893.aspx"
+            "id": "J5"
           }
         ]
       },
@@ -514,8 +486,7 @@ const poets = [
           {
             "title": "酬乐天咏老见示",
             "quote": "莫道桑榆晚，为霞尚满天。",
-            "id": "P17",
-            "url": "https://www.guwendao.net/shiwenv_e07317133df0.aspx"
+            "id": "P17"
           }
         ]
       }
@@ -539,8 +510,7 @@ const poets = [
           {
             "title": "登乐游原",
             "quote": "夕阳无限好，只是近黄昏。",
-            "id": "D15",
-            "url": "https://www.guwendao.net/shiwenv_ee9af27de9f2.aspx"
+            "id": "D15"
           }
         ]
       },
@@ -556,8 +526,7 @@ const poets = [
           {
             "title": "晚晴",
             "quote": "天意怜幽草，人间重晚晴。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_3e6f87654d3b.aspx"
+            "id": "MT06"
           }
         ]
       },
@@ -573,8 +542,7 @@ const poets = [
           {
             "title": "赠刘司户蕡",
             "quote": "江风扬浪动云根，重碇危樯白日昏。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_b9ae8c234b0b.aspx"
+            "id": "MT07"
           }
         ]
       },
@@ -590,8 +558,7 @@ const poets = [
           {
             "title": "杜工部蜀中离席",
             "quote": "座中醉客延醒客，江上晴云杂雨云。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_3e50b149ea01.aspx"
+            "id": "MT08"
           }
         ]
       },
@@ -607,8 +574,7 @@ const poets = [
           {
             "title": "筹笔驿",
             "quote": "鱼鸟犹疑畏简书，风云常为护储胥。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_1c83ec8bc760.aspx"
+            "id": "MT09"
           }
         ]
       }
@@ -632,8 +598,7 @@ const poets = [
           {
             "title": "与诸子登岘山",
             "quote": "人事有代谢，往来成古今。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_5ad7bb0feb8b.aspx"
+            "id": "MT10"
           }
         ]
       },
@@ -649,8 +614,7 @@ const poets = [
           {
             "title": "岁暮归南山",
             "quote": "不才明主弃，多病故人疏。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_80cde550c438.aspx"
+            "id": "MT11"
           }
         ]
       },
@@ -666,8 +630,7 @@ const poets = [
           {
             "title": "洛中访袁拾遗不遇",
             "quote": "洛阳访才子，江岭作流人。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_21d5e8f44b15.aspx"
+            "id": "MT12"
           }
         ]
       },
@@ -683,8 +646,7 @@ const poets = [
           {
             "title": "宿建德江",
             "quote": "野旷天低树，江清月近人。",
-            "id": "B11",
-            "url": "https://www.guwendao.net/shiwenv_63d3ff8f6b61.aspx"
+            "id": "B11"
           }
         ]
       }
@@ -708,8 +670,7 @@ const poets = [
           {
             "title": "江雪",
             "quote": "孤舟蓑笠翁，独钓寒江雪。",
-            "id": "B16",
-            "url": "https://www.guwendao.net/shiwenv_58313be2d918.aspx"
+            "id": "B16"
           }
         ]
       },
@@ -725,8 +686,7 @@ const poets = [
           {
             "title": "诏追赴都二月至灞亭上",
             "quote": "诏书许逐阳和至，驿路开花处处新。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_0d5fb46bc6d8.aspx"
+            "id": "MT13"
           }
         ]
       },
@@ -742,8 +702,7 @@ const poets = [
           {
             "title": "衡阳与梦得分路赠别",
             "quote": "今朝不用临河别，垂泪千行便濯缨。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_532d57844dec.aspx"
+            "id": "MT14"
           }
         ]
       },
@@ -759,8 +718,7 @@ const poets = [
           {
             "title": "登柳州城楼寄漳汀封连四州",
             "quote": "惊风乱飐芙蓉水，密雨斜侵薜荔墙。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_c07738629b7d.aspx"
+            "id": "MT15"
           }
         ]
       }
@@ -784,8 +742,7 @@ const poets = [
           {
             "title": "有美堂暴雨",
             "quote": "天外黑风吹海立，浙东飞雨过江来。",
-            "id": "R0",
-            "url": "https://www.guwendao.net/shiwenv_4a934193bdbe.aspx"
+            "id": "R0"
           }
         ]
       },
@@ -801,14 +758,12 @@ const poets = [
           {
             "title": "江城子·乙卯正月二十日夜记梦",
             "quote": "十年生死两茫茫，不思量，自难忘。",
-            "id": "E0",
-            "url": "https://www.guwendao.net/gushiwen_d9251ace87.aspx"
+            "id": "E0"
           },
           {
             "title": "水调歌头·明月几时有",
             "quote": "但愿人长久，千里共婵娟。",
-            "id": "C12",
-            "url": "https://www.guwendao.net/shiwenv_632c5beb84eb.aspx"
+            "id": "C12"
           }
         ]
       },
@@ -824,8 +779,7 @@ const poets = [
           {
             "title": "阳关曲·中秋月",
             "quote": "此生此夜不长好，明月明年何处看。",
-            "id": "N11",
-            "url": "https://www.guwendao.net/shiwenv_76c8331c8937.aspx"
+            "id": "N11"
           }
         ]
       },
@@ -841,14 +795,12 @@ const poets = [
           {
             "title": "定风波·莫听穿林打叶声",
             "quote": "竹杖芒鞋轻胜马，谁怕？一蓑烟雨任平生。",
-            "id": "C13",
-            "url": "https://www.guwendao.net/gushiwen_164bc6b28a.aspx"
+            "id": "C13"
           },
           {
             "title": "念奴娇·赤壁怀古",
             "quote": "大江东去，浪淘尽，千古风流人物。",
-            "id": "C16",
-            "url": "https://www.guwendao.net/shiwenv_5fb51378286c.aspx"
+            "id": "C16"
           }
         ]
       },
@@ -864,8 +816,7 @@ const poets = [
           {
             "title": "惠州一绝",
             "quote": "日啖荔枝三百颗，不辞长作岭南人。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_c097c9be570d.aspx"
+            "id": "MT16"
           }
         ]
       },
@@ -881,8 +832,7 @@ const poets = [
           {
             "title": "减字木兰花·己卯儋耳春词",
             "quote": "春牛春杖，无限春风来海上。",
-            "id": "N12",
-            "url": "https://www.guwendao.net/shiwenv_90c812cfa382.aspx"
+            "id": "N12"
           }
         ]
       }
@@ -906,8 +856,7 @@ const poets = [
           {
             "title": "游山西村",
             "quote": "山重水复疑无路，柳暗花明又一村。",
-            "id": "C0",
-            "url": "https://www.guwendao.net/shiwenv_09294abb5f67.aspx"
+            "id": "C0"
           }
         ]
       },
@@ -923,8 +872,7 @@ const poets = [
           {
             "title": "剑门道中遇微雨",
             "quote": "此身合是诗人未？细雨骑驴入剑门。",
-            "id": "Q9",
-            "url": "https://www.guwendao.net/shiwenv_bf183dbd63bc.aspx"
+            "id": "Q9"
           }
         ]
       },
@@ -940,8 +888,7 @@ const poets = [
           {
             "title": "病起书怀",
             "quote": "位卑未敢忘忧国，事定犹须待阖棺。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_d02a847e3a85.aspx"
+            "id": "MT17"
           }
         ]
       },
@@ -957,8 +904,7 @@ const poets = [
           {
             "title": "临安春雨初霁",
             "quote": "小楼一夜听春雨，深巷明朝卖杏花。",
-            "id": "C5",
-            "url": "https://www.guwendao.net/gushiwen_8a6e4f9166.aspx"
+            "id": "C5"
           }
         ]
       },
@@ -974,14 +920,12 @@ const poets = [
           {
             "title": "沈园二首·其一",
             "quote": "伤心桥下春波绿，曾是惊鸿照影来。",
-            "id": "H11",
-            "url": "https://www.guwendao.net/shiwenv_c69e5720e858.aspx"
+            "id": "H11"
           },
           {
             "title": "沈园二首·其二",
             "quote": "梦断香消四十年，沈园柳老不吹绵。",
-            "id": "Q2",
-            "url": "https://www.guwendao.net/shiwenv_f32e3a94a000.aspx"
+            "id": "Q2"
           }
         ]
       },
@@ -997,8 +941,7 @@ const poets = [
           {
             "title": "示儿",
             "quote": "王师北定中原日，家祭无忘告乃翁。",
-            "id": "C2",
-            "url": "https://www.guwendao.net/shiwenv_966c8a76211f.aspx"
+            "id": "C2"
           }
         ]
       }
@@ -1022,8 +965,7 @@ const poets = [
           {
             "title": "水龙吟·登建康赏心亭",
             "quote": "把吴钩看了，栏杆拍遍，无人会，登临意。",
-            "id": "E18",
-            "url": "https://www.guwendao.net/mingju/juv_7c51f6e2de19.aspx"
+            "id": "E18"
           }
         ]
       },
@@ -1039,8 +981,7 @@ const poets = [
           {
             "title": "菩萨蛮·书江西造口壁",
             "quote": "青山遮不住，毕竟东流去。",
-            "id": "E16",
-            "url": "https://www.guwendao.net/gushiwen_bcfe02f16a.aspx"
+            "id": "E16"
           }
         ]
       },
@@ -1056,8 +997,7 @@ const poets = [
           {
             "title": "西江月·夜行黄沙道中",
             "quote": "稻花香里说丰年，听取蛙声一片。",
-            "id": "D3",
-            "url": "https://www.guwendao.net/shiwenv_f090d65212f4.aspx"
+            "id": "D3"
           }
         ]
       },
@@ -1073,14 +1013,12 @@ const poets = [
           {
             "title": "南乡子·登京口北固亭有怀",
             "quote": "何处望神州？满眼风光北固楼。",
-            "id": "E13",
-            "url": "https://www.guwendao.net/shiwenv_3cfc9856b57a.aspx"
+            "id": "E13"
           },
           {
             "title": "永遇乐·京口北固亭怀古",
             "quote": "想当年，金戈铁马，气吞万里如虎。",
-            "id": "E12",
-            "url": "https://www.guwendao.net/shiwenv_12e69f000057.aspx"
+            "id": "E12"
           }
         ]
       }
@@ -1104,8 +1042,7 @@ const poets = [
           {
             "title": "蝶恋花·晚止昌乐馆寄姊妹",
             "quote": "好把音书凭过雁，东莱不似蓬莱远。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_ba87db9a6f2b.aspx"
+            "id": "MT18"
           }
         ]
       },
@@ -1116,13 +1053,12 @@ const poets = [
         "lon": 118.78,
         "lat": 32.05,
         "state": "上巳家宴",
-        "event": "南渡后邀亲人过上巳节，席间摆着精心备下的菜，心里想的却是梦中走过的汴京街道。此处取建康作词说。",
+        "event": "南渡后邀亲人过上巳节，席间只有几样家常酒菜，心里想的却是梦中走过的汴京街道。此处取建康作词说。",
         "works": [
           {
             "title": "蝶恋花·上巳召亲族",
             "quote": "空梦长安，认取长安道。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_966bddb70ccd.aspx"
+            "id": "MT19"
           }
         ]
       },
@@ -1138,8 +1074,7 @@ const poets = [
           {
             "title": "武陵春·春晚",
             "quote": "只恐双溪舴艋舟，载不动许多愁。",
-            "id": "D2",
-            "url": "https://www.guwendao.net/shiwenv_cd236de1e210.aspx"
+            "id": "D2"
           }
         ]
       },
@@ -1155,8 +1090,7 @@ const poets = [
           {
             "title": "永遇乐·落日熔金",
             "quote": "落日熔金，暮云合璧，人在何处。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_ed182ae28146.aspx"
+            "id": "MT20"
           }
         ]
       }
@@ -1180,8 +1114,7 @@ const poets = [
           {
             "title": "浪淘沙·把酒祝东风",
             "quote": "今年花胜去年红。可惜明年花更好，知与谁同？",
-            "id": "G3",
-            "url": "https://www.guwendao.net/mingju/juv_2441ebfcdc54.aspx"
+            "id": "G3"
           }
         ]
       },
@@ -1197,8 +1130,7 @@ const poets = [
           {
             "title": "戏答元珍",
             "quote": "春风疑不到天涯，二月山城未见花。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_9fc50f382e93.aspx"
+            "id": "MT21"
           }
         ]
       },
@@ -1214,8 +1146,7 @@ const poets = [
           {
             "title": "丰乐亭游春·其三",
             "quote": "游人不管春将老，来往亭前踏落花。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_a929ae77e836.aspx"
+            "id": "MT22"
           }
         ]
       },
@@ -1231,14 +1162,12 @@ const poets = [
           {
             "title": "采桑子·轻舟短棹西湖好",
             "quote": "微动涟漪，惊起沙禽掠岸飞。",
-            "id": "G2",
-            "url": "https://www.guwendao.net/shiwenv_a3f6ef2ac6f7.aspx"
+            "id": "G2"
           },
           {
             "title": "采桑子·天容水色西湖好",
             "quote": "风清月白偏宜夜，一片琼田。",
-            "id": "O8",
-            "url": "https://www.guwendao.net/shiwenv_2ba4f8b33cc2.aspx"
+            "id": "O8"
           }
         ]
       }
@@ -1262,8 +1191,7 @@ const poets = [
           {
             "title": "登飞来峰",
             "quote": "不畏浮云遮望眼，自缘身在最高层。",
-            "id": "C20",
-            "url": "https://www.guwendao.net/shiwenv_4a272f472fee.aspx"
+            "id": "C20"
           }
         ]
       },
@@ -1279,8 +1207,7 @@ const poets = [
           {
             "title": "元日",
             "quote": "千门万户曈曈日，总把新桃换旧符。",
-            "id": "C18",
-            "url": "https://www.guwendao.net/shiwenv_a167901c9c90.aspx"
+            "id": "C18"
           }
         ]
       },
@@ -1296,8 +1223,7 @@ const poets = [
           {
             "title": "泊船瓜洲",
             "quote": "春风又绿江南岸，明月何时照我还？",
-            "id": "C17",
-            "url": "https://www.guwendao.net/shiwenv_df14e6fd217b.aspx"
+            "id": "C17"
           }
         ]
       },
@@ -1313,14 +1239,12 @@ const poets = [
           {
             "title": "书湖阴先生壁二首·其一",
             "quote": "一水护田将绿绕，两山排闼送青来。",
-            "id": "",
-            "url": "https://www.guwendao.net/mingju/juv_e5f90d60b653.aspx"
+            "id": "MT23"
           },
           {
             "title": "北陂杏花",
             "quote": "纵被春风吹作雪，绝胜南陌碾成尘。",
-            "id": "Q11",
-            "url": "https://www.guwendao.net/shiwenv_6ba2ff8a803a.aspx"
+            "id": "Q11"
           }
         ]
       }
@@ -1344,8 +1268,7 @@ const poets = [
           {
             "title": "登快阁",
             "quote": "落木千山天远大，澄江一道月分明。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_8545428012cd.aspx"
+            "id": "MT24"
           }
         ]
       },
@@ -1361,8 +1284,7 @@ const poets = [
           {
             "title": "寄黄几复",
             "quote": "桃李春风一杯酒，江湖夜雨十年灯。",
-            "id": "Q3",
-            "url": "https://www.guwendao.net/mingju/juv_5c2785522014.aspx"
+            "id": "Q3"
           }
         ]
       },
@@ -1378,8 +1300,7 @@ const poets = [
           {
             "title": "题竹石牧牛",
             "quote": "野次小峥嵘，幽篁相倚绿。",
-            "id": "",
-            "url": "https://www.guwendao.net/mingju/juv_60fd8475966e.aspx"
+            "id": "MT25"
           }
         ]
       },
@@ -1395,8 +1316,7 @@ const poets = [
           {
             "title": "雨中登岳阳楼望君山二首·其二",
             "quote": "可惜不当湖水面，银山堆里看青山。",
-            "id": "R1",
-            "url": "https://www.guwendao.net/shiwenv_6980f0bf99ae.aspx"
+            "id": "R1"
           }
         ]
       },
@@ -1407,13 +1327,12 @@ const poets = [
         "lon": 108.65,
         "lat": 24.49,
         "state": "再贬宜州",
-        "event": "晚年再遭远贬。异乡枝头的梅花让他认出了江南的春信，夜里忽然想起旧日相伴的人，却已相隔千山万水。",
+        "event": "晚年再遭远贬。异乡枝头的梅花让他认出了江南的春信，回想十年贬谪，才觉当年赏梅痛饮的兴致已经消磨。",
         "works": [
           {
             "title": "虞美人·宜州见梅作",
             "quote": "天涯也有江南信，梅破知春近。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_eb3986d3adc4.aspx"
+            "id": "MT26"
           }
         ]
       }
@@ -1437,8 +1356,7 @@ const poets = [
           {
             "title": "和章岷从事斗茶歌",
             "quote": "年年春自东南来，建溪先暖冰微开。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_2432ceba578e.aspx"
+            "id": "MT27"
           }
         ]
       },
@@ -1454,8 +1372,7 @@ const poets = [
           {
             "title": "江上渔者",
             "quote": "君看一叶舟，出没风波里。",
-            "id": "",
-            "url": "https://www.guwendao.net/shiwenv_4b21381d3a76.aspx"
+            "id": "MT28"
           }
         ]
       },
@@ -1471,8 +1388,7 @@ const poets = [
           {
             "title": "渔家傲·秋思",
             "quote": "浊酒一杯家万里，燕然未勒归无计。",
-            "id": "D10",
-            "url": "https://www.guwendao.net/gushiwen_7083c4b896.aspx"
+            "id": "D10"
           }
         ]
       },
@@ -1488,14 +1404,12 @@ const poets = [
           {
             "title": "渔家傲·百花洲上寻芳去",
             "quote": "百花洲上寻芳去。",
-            "id": "",
-            "url": "https://www.sou-yun.cn/Query.aspx?id=171989&type=poem1"
+            "id": "MT29"
           },
           {
             "title": "岳阳楼记",
             "quote": "先天下之忧而忧，后天下之乐而乐。",
-            "id": "",
-            "url": "https://www.guwendao.net/mingju/juv_c8c4e3fe4c48.aspx"
+            "id": "MT30"
           }
         ]
       },
@@ -1511,8 +1425,7 @@ const poets = [
           {
             "title": "和运使舍人观潮·其一",
             "quote": "海浦吞来尽，江城打欲浮。",
-            "id": "",
-            "url": "https://sou-yun.cn/Query.aspx?id=171895&type=poem1"
+            "id": "MT31"
           }
         ]
       }

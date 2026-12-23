@@ -11,6 +11,15 @@ const surface=(w,h)=>{let x=document.createElement('canvas');x.width=w;x.height=
 time.max=duration;
 document.title=$('header strong').textContent=author+' · '+title;
 $('#detail').href='../?read='+id;
+// A film opened from the map reader should not add another reader on top.
+if(document.referrer&&history.length>1){
+ const originPage=new URL(document.referrer);
+ if(originPage.origin===location.origin&&originPage.searchParams.get('read')===id&&originPage.searchParams.get('from')==='atlas'){
+  $('#detail').onclick=ev=>{
+   if(!ev.metaKey&&!ev.ctrlKey&&!ev.shiftKey&&!ev.altKey){ev.preventDefault();history.back()}
+  };
+ }
+}
 canvas.textContent=lines.map(a=>a[1]).join('，');
 if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1)$('#back').onclick=e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();history.back()}};
 buttons.forEach((b,i)=>{

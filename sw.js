@@ -1,10 +1,10 @@
 // Cache only the files of this reader, never other pages on the same origin.
 const base = new URL('./', self.location.href);
 const prefix = 'shiyu-reader:' + base.pathname + ':';
-const release = '6';
+const release = '7';
 const version = prefix + release;
 const assets = [
-  'index.html', 'app.js', 'poems.js', 'style.css', 'seal.svg',
+  'index.html', 'app.js', 'poems.js', 'map-works.js', 'style.css', 'seal.svg',
   'fonts/verse.woff2', 'fonts/brush.woff2',
   'art/panorama.webp', 'art/petals.webp', 'art/moon.webp',
   'art/river.webp', 'art/paper.svg'

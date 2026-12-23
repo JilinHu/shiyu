@@ -27,13 +27,13 @@ for(const c of cities){
 citySelect.innerHTML='<option value="">选择地点</option>'+[...cities].sort((a,b)=>a.city.localeCompare(b.city,'zh-CN')).map(c=>`<option value="${e(c.city)}">${e(c.city)}${c.labels.length?' · '+e(c.labels.join(' / ')):''}</option>`).join('');
 $('#poets').innerHTML=['唐','宋'].map(d=>'<b>'+d+'</b>'+poets.filter(p=>p.era===d).map(p=>`<button data-poet="${e(p.name)}">${e(p.name)}</button>`).join('')).join('');
 let poet,city,step=0,previous='苏轼',lastStep=0;
+if(typeof history!=='undefined'&&'scrollRestoration' in history)history.scrollRestoration='manual';
 function openPoet(name,index=0){location.hash=new URLSearchParams({poet:name,step:index+1})}
 function openCity(name){location.hash=new URLSearchParams({city:name})}
 citySelect.onchange=()=>citySelect.value?openCity(citySelect.value):openPoet(previous,lastStep);
 function piece(w){
- const more=w.id?'./?read='+encodeURIComponent(w.id):e(w.url);
- const external=' target="_blank" rel="noopener noreferrer"';
- return `<div class="work"><a href="${more}"${w.id?'':external}>《${e(w.title)}》<span>${w.id?'解读 ›':'原文 ↗'}</span></a>${w.id?'<a href="'+e(w.url)+'" class="source"'+external+'>出处 ↗</a>':''}<q>${e(w.quote)}</q></div>`
+ const more='./?read='+encodeURIComponent(w.id)+'&from=atlas'+location.hash;
+ return `<div class="work"><a href="${e(more)}" data-work="${e(w.id)}">《${e(w.title)}》<span>解读 ›</span></a><q>${e(w.quote)}</q></div>`
 }
 function entry({poet:p,stop:s,index:i},n){
  const name=city?p.name:s.place;
@@ -45,6 +45,9 @@ function entry({poet:p,stop:s,index:i},n){
 }
 function show(){
  const q=new URLSearchParams(location.hash.slice(1));
+ const saved=typeof history!=='undefined'&&history.state?.atlas;
+ const restore=saved&&saved.hash===location.hash;
+ if(restore){previous=saved.previous;lastStep=saved.lastStep}
  city=places.get(q.get('city'));
  poet=poets.find(p=>p.name===q.get('poet'))||poets.find(p=>p.name===previous);
  step=Math.min(poet.stops.length-1,Math.max(0,(Number.parseInt(q.get('step'),10)||1)-1));
@@ -64,8 +67,31 @@ function show(){
   scrollBox.scrollTop=a.getBoundingClientRect().top-list.getBoundingClientRect().top
  }
  fit();
+ if(restore){
+  if(width===saved.width&&height===saved.height){
+   zoom=saved.zoom;ox=saved.ox;oy=saved.oy;draw()
+  }
+  scrollBox.scrollTop=saved.top;
+  const anchor=list.querySelector('[data-work="'+saved.work+'"]');
+  if(anchor){
+   anchor.focus({preventScroll:true});
+   // The web font can change line wrapping when returning without a page cache.
+   document.fonts.ready.then(()=>requestAnimationFrame(()=>{
+    if(anchor.isConnected&&Math.abs(scrollBox.scrollTop-saved.top)<60){
+     scrollBox.scrollTop+=anchor.getBoundingClientRect().top-scrollBox.getBoundingClientRect().top-saved.offset
+    }
+   }))
+  }
+ }
 }
 document.addEventListener('click',ev=>{
+ const work=ev.target.closest('a[data-work]');
+ if(work&&!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey&&!ev.altKey){
+  const atlas={hash:location.hash,previous,lastStep,zoom,ox,oy,width,height,top:scrollBox.scrollTop,
+   work:work.dataset.work,offset:work.getBoundingClientRect().top-scrollBox.getBoundingClientRect().top};
+  try{history.replaceState({...history.state,atlas},'')}catch{/* The link still carries the map selection. */}
+  return
+ }
  const b=ev.target.closest('button');if(!b)return;
  if(b.id==='return'){openPoet(previous,lastStep);return}
  if(b.dataset.city){if(b.dataset.city===city?.city)fit();else openCity(b.dataset.city);return}
@@ -179,4 +205,6 @@ land.onpointermove=ev=>{if(!drag)return;ox=ev.clientX-drag.x;oy=ev.clientY-drag.
 land.onlostpointercapture=land.onpointerup=land.onpointercancel=()=>{drag=null};
 window.addEventListener('hashchange',show);
 show();
-new ResizeObserver(fit).observe(land);
+new ResizeObserver(()=>{
+ if(width!==land.clientWidth||height!==land.clientHeight)fit()
+}).observe(land);
