@@ -188,16 +188,23 @@ body:not(.in-journey) #journeyBar,.in-journey #eraBar{display:none}
 .underTrail{stroke:#ffefc6;stroke-width:4.6;opacity:.86}
 .trail{stroke:#a13b25;stroke-width:2.25}
 .pastDot{fill:var(--red);stroke:#fff1ce;stroke-width:1.5}
-.travellingSeal{display:grid;place-items:center;width:var(--size);height:var(--size);border:2px solid var(--rim);border-radius:50%;background:var(--paper),#fff0c7;box-shadow:0 2px 8px #5d401936}
-.travellingSeal svg{width:96%;height:96%;color:var(--rim);stroke:currentColor;stroke-linejoin:round;fill:none}
-.travellingSeal{background:var(--paper),#f5e7bf}
+#regions,#mapCities{position:absolute;inset:0;pointer-events:none;user-select:none}
+#mapCities .hubDot{position:absolute;transform:translate(-50%,-50%) rotate(45deg);background:#68411e;box-shadow:0 0 0 1.5px #ffefcb;width:6px;height:6px}
+#mapCities .hub{pointer-events:auto;position:absolute;color:#453621;font-size:16px;line-height:22px;font-weight:600;letter-spacing:.06em;width:39px;height:22px;text-shadow:0 0 2px #fff0cb,0 0 4px #fff0cb,0 0 7px #fff0cb}
+.coreCity{display:block;white-space:nowrap;border-radius:3px;background:#faedca90;box-shadow:0 0 6px 2px #fcebc47a}
+.hub:is(:hover,:focus-visible) .coreCity{color:var(--red);background:#f9ebc9;text-decoration:underline}
+.localName{position:absolute;font-size:14px;line-height:22px;white-space:nowrap;padding-inline:4px;color:#244c40;text-shadow:0 0 3px #ffefc9,0 0 5px #ffefc9,0 0 5px #ffefc9}
+.facePin em:empty{display:none}
+.facePin.unlocated .portrait{outline-style:dotted}
+.facePin.unlocated em{background:#645439;font:600 15px/19px Georgia,serif;height:21px;width:21px;text-align:center;padding:0;border-radius:50%}
+.facePin.inTransit{z-index:3}
+.facePin.inTransit .portrait{box-shadow:0 0 0 3px #fff0c5,0 4px 14px 4px #3c27185e}
+.facePin.inTransit .plaque,.facePin.inTransit .plaque b{background:var(--rim);color:#ffefca}
+.in-journey .facePin.inTransit{cursor:pointer}
 .in-journey #yearIntro{max-height:65%;overflow-y:auto;scrollbar-width:thin}
 .in-journey #yearIntro p{max-width:39em}
 .in-journey .facePin{cursor:default}
-.in-journey .facePin.travelling{cursor:pointer}
 .in-journey #yearIntro h2 small:empty{display:none}
-.facePin.travelling .plaque{background:var(--rim);color:#ffefc9}
-.facePin.travelling .plaque b{color:inherit}
 @media(max-width:1380px){
  .lifeActions{gap:4px}
  .lifeActions .journeyStart,.lifeActions .viewLife{font-size:13px;padding-inline:5px}

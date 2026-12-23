@@ -35,6 +35,8 @@ function openCity(name){
  const at=chronicle.active?$('#yearRange').value:q.get('at');
  if(at){
   to.set('at',at);
+  const solo=chronicle.journey?.name||q.get('solo');
+  if(solo){to.set('solo',solo);to.set('stop',chronicle.journey?chronicle.journey.i+1:q.get('stop'))}
   if(q.has('focus'))to.set('focus',q.get('focus'))
  }
  location.hash=to
@@ -44,6 +46,9 @@ function cityBack(){
  if(q.has('at')||!previous){
   const year=Number.parseInt(q.get('at'),10)||744;
   const to=new URLSearchParams({year});
+  if(q.has('solo')){
+   to.set('journey',q.get('solo'));to.set('stop',q.get('stop'))
+  }
   if(q.has('focus'))to.set('focus',q.get('focus'));
   location.hash=to
  }else openPoet(previous,lastStep)
@@ -75,7 +80,7 @@ function show(){
  if(!city){previous=poet.name;lastStep=step}
  document.title=(city?city.city:poet.name)+' · 诗人地图 · 诗遇';
  const at=Number.parseInt(q.get('at'),10);
- const backLabel=at?'回到 '+at+' 年':previous?'回到'+previous:'年代演示';
+ const backLabel=q.has('solo')?'回到'+q.get('solo')+'行迹':at?'回到 '+at+' 年':previous?'回到'+previous:'年代演示';
  $('#intro').innerHTML=city?
  `<h2>${e(city.city)}<small>${city.names.size} 位诗人 · ${city.rows.reduce((n,r)=>n+r.stop.works.length,0)} 篇</small><button id="return">‹ ${e(backLabel)}</button></h2><p>${city.labels.length?'诗中旧地 · '+e(city.labels.join('、'))+'　':''}${e([...city.names].join('、'))}</p>`:
  `<div class="bioHead">${portrait(poet.name)}<div><h2><b>${poet.era}</b>${e(poet.name)}<small>${e(poet.life)}</small></h2>${journeyButton(poet.name)}<button class="birthJump" data-year="${chronicle.life(poet.name).birth}" data-person="${poet.name}">从出生年看同代人 ›</button></div></div><p>${e(poet.intro)}</p>`;
@@ -118,7 +123,7 @@ document.addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b)return;
  if(chronicle.handle(b))return;
  if(b.id==='return'){cityBack();return}
- if(b.dataset.city){if(b.dataset.city===city?.city)fit();else openCity(b.dataset.city);return}
+ if(b.dataset.city){if(!chronicle.active&&b.dataset.city===city?.city)fit();else openCity(b.dataset.city);return}
  if(b.dataset.poet){
   const i=Number(b.dataset.step)||0;
   if(!chronicle.active&&!city&&b.dataset.poet===poet.name&&step===i){fit();if(!i)scrollBox.scrollTop=0;return}
@@ -135,6 +140,7 @@ function fit(){
  if(chronicle.active){
   if(chronicle.journey){
    const pts=chronicle.journey.events.map(r=>point(r[4],r[5]));
+   for(const hub of mapHubs)pts.push(point(hub[3],hub[4]));
    const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
    const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
    // One fixed view per lifetime keeps earlier lines visible throughout playback.
