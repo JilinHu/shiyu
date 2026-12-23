@@ -26,11 +26,29 @@ for(const c of cities){
 }
 citySelect.innerHTML='<option value="">选择地点</option>'+[...cities].sort((a,b)=>a.city.localeCompare(b.city,'zh-CN')).map(c=>`<option value="${e(c.city)}">${e(c.city)}${c.labels.length?' · '+e(c.labels.join(' / ')):''}</option>`).join('');
 $('#poets').innerHTML=['唐','宋'].map(d=>'<b>'+d+'</b>'+poets.filter(p=>p.era===d).map(p=>`<button data-poet="${e(p.name)}">${portrait(p.name)}${e(p.name)}</button>`).join('')).join('');
-let poet,city,step=0,previous='苏轼',lastStep=0;
+let poet,city,step=0,previous='',lastStep=0;
 if(typeof history!=='undefined'&&'scrollRestoration' in history)history.scrollRestoration='manual';
 function openPoet(name,index=0){location.hash=new URLSearchParams({poet:name,step:index+1})}
-function openCity(name){location.hash=new URLSearchParams({city:name})}
-citySelect.onchange=()=>citySelect.value?openCity(citySelect.value):openPoet(previous,lastStep);
+function openCity(name){
+ const q=new URLSearchParams(location.hash.slice(1));
+ const to=new URLSearchParams({city:name});
+ const at=chronicle.active?$('#yearRange').value:q.get('at');
+ if(at){
+  to.set('at',at);
+  if(q.has('focus'))to.set('focus',q.get('focus'))
+ }
+ location.hash=to
+}
+function cityBack(){
+ const q=new URLSearchParams(location.hash.slice(1));
+ if(q.has('at')||!previous){
+  const year=Number.parseInt(q.get('at'),10)||744;
+  const to=new URLSearchParams({year});
+  if(q.has('focus'))to.set('focus',q.get('focus'));
+  location.hash=to
+ }else openPoet(previous,lastStep)
+}
+citySelect.onchange=()=>citySelect.value?openCity(citySelect.value):cityBack();
 function piece(w){
  const more='./?read='+encodeURIComponent(w.id)+'&from=atlas'+location.hash;
  return `<div class="work"><a href="${e(more)}" data-work="${e(w.id)}">《${e(w.title)}》<span>解读 ›</span></a><q>${e(w.quote)}</q></div>`
@@ -50,14 +68,16 @@ function show(){
  const restore=saved&&saved.hash===location.hash;
  if(restore){previous=saved.previous;lastStep=saved.lastStep}
  city=places.get(q.get('city'));
- poet=poets.find(p=>p.name===q.get('poet'))||poets.find(p=>p.name===previous);
+ poet=poets.find(p=>p.name===q.get('poet'))||poets.find(p=>p.name===previous)||poets[0];
  step=Math.min(poet.stops.length-1,Math.max(0,(Number.parseInt(q.get('step'),10)||1)-1));
  citySelect.value=city?city.city:'';
  document.querySelectorAll('#poets button').forEach(b=>b.setAttribute('aria-pressed',!!(!city&&poet.name===b.dataset.poet)));
  if(!city){previous=poet.name;lastStep=step}
  document.title=(city?city.city:poet.name)+' · 诗人地图 · 诗遇';
+ const at=Number.parseInt(q.get('at'),10);
+ const backLabel=at?'回到 '+at+' 年':previous?'回到'+previous:'年代演示';
  $('#intro').innerHTML=city?
- `<h2>${e(city.city)}<small>${city.names.size} 位诗人 · ${city.rows.reduce((n,r)=>n+r.stop.works.length,0)} 篇</small><button id="return">‹ 回到${e(previous)}</button></h2><p>${city.labels.length?'诗中旧地 · '+e(city.labels.join('、'))+'　':''}${e([...city.names].join('、'))}</p>`:
+ `<h2>${e(city.city)}<small>${city.names.size} 位诗人 · ${city.rows.reduce((n,r)=>n+r.stop.works.length,0)} 篇</small><button id="return">‹ ${e(backLabel)}</button></h2><p>${city.labels.length?'诗中旧地 · '+e(city.labels.join('、'))+'　':''}${e([...city.names].join('、'))}</p>`:
  `<div class="bioHead">${portrait(poet.name)}<div><h2><b>${poet.era}</b>${e(poet.name)}<small>${e(poet.life)}</small></h2><button class="birthJump" data-year="${chronicle.life(poet.name).birth}" data-person="${poet.name}">从出生年开始看 ›</button></div></div><p>${e(poet.intro)}</p>`;
  const rows=city?city.rows:poet.stops.map((stop,index)=>({stop,index,poet}));
  list.innerHTML=(city?'':chronicle.biography(poet.name))+rows.map(entry).join('');
@@ -97,7 +117,7 @@ document.addEventListener('click',ev=>{
  }
  const b=ev.target.closest('button');if(!b)return;
  if(chronicle.handle(b))return;
- if(b.id==='return'){openPoet(previous,lastStep);return}
+ if(b.id==='return'){cityBack();return}
  if(b.dataset.city){if(b.dataset.city===city?.city)fit();else openCity(b.dataset.city);return}
  if(b.dataset.poet){
   const i=Number(b.dataset.step)||0;

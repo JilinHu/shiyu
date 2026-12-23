@@ -183,11 +183,12 @@ function makeChronicle(){
   if(b.dataset.find){find(b.dataset.find);return true}
   if(b.id==='peopleMode'){
    if(active){pause();if(focus)openPoet(focus);else if(lastMap)location.hash=lastMap;else openPoet(era==='唐'?'李白':'苏轼')}
-   else if(city)openPoet(previous,lastStep);
+   else if(city)openPoet(previous||city.rows[0].poet.name,lastStep);
    return true
   }
   if(b.id==='yearsMode'){
    if(!active){
+    if(city&&new URLSearchParams(location.hash.slice(1)).has('at')){cityBack();return true}
     if(seenYear){gotoYear(yr,focus);return true}
     const person=city?null:poet,report=person?.stops[step];
     const years=report?dated(report):[];
