@@ -30,7 +30,10 @@ const isReadingDay=n=>Number.isInteger(n)&&n>=anchor&&weekday(n)<5;
 const latestEdition=n=>n-Math.max(0,weekday(n)-4);
 const previousEdition=n=>latestEdition(n-1);
 const nextEdition=n=>n+(weekday(n)===4?3:1);
-const editions=POEMS.filter(p=>!p.libraryOnly), perDay=4;
+// The order of the anthology fixes the calendar. Each companion appears beside
+// its host, without replacing one of the four daily readings.
+const editions=POEMS.filter(p=>!p.readWith), perDay=4;
+const companions=new Map(POEMS.filter(p=>p.readWith).map(p=>[p.readWith,p]));
 function selectionFor(day){
   if (!isReadingDay(day)) return [];
   const elapsed=day-anchor;
@@ -49,9 +52,7 @@ function lunar(date){
     return '农历'+(parts.yearName?parts.yearName+'年':'')+parts.month+str;
   }catch{return ''}
 }
-// The map has further readings outside the rotating daily selection.
-const allWorks=typeof MAP_WORKS==='undefined'?POEMS:POEMS.concat(MAP_WORKS);
-const get=id=>allWorks.find(p=>p.id===id);
+const get=id=>POEMS.find(p=>p.id===id);
 let realDay=today(),day=latestEdition(realDay), cursor,view='';
 const favKey='shiyu:saved:1';
 function savedItems(){
@@ -188,22 +189,28 @@ const art=p=>`<span class="painting art${p.art}" aria-hidden="true"></span>`;
 const author=p=>`<div class="byline"><span>${p.dynasty} <b>·</b> ${p.author}</span><i></i>${p.type} · ${p.tag}</div>`;
 const verseLines=p=>p.type==='诗'&&p.lines.length===2?p.lines.flatMap(l=>l.split(/(?<=[，。！？])/u).filter(Boolean)):p.lines;
 function card(p){
-  const rows=verseLines(p),width=Math.max(...rows.map(t=>t.length));
+  const extra=companions.get(p.id);
+  const excerpt=p.id==='MT30';
+  const rows=excerpt?p.lines.slice(12,16):verseLines(p),width=Math.max(...rows.map(t=>t.length));
   const title=p.title.includes('·')?esc(p.title).replace('·','·<wbr>'):esc(p.title);
   return `<article class="poem ${width>16?'wide':width>9?'long':'short'} ${rows.length>8?'extended':''}" data-poem="${p.id}">
     ${art(p)}
-    <div class="card-title"><h2 class="${p.title.length>=13?'long-title':p.title.length>=10?'compact':''}">${title}</h2></div>
+    <div class="card-title"><h2 class="${p.title.length>=13?'long-title':p.title.length>=10?'compact':''}">${title}${excerpt?'（节选）':''}</h2></div>
     <div class="card-meta">${author(p)}${controls(p)}</div>
     <div class="original">${rows.map(t=>'<p>'+verse(p,t)+'</p>').join('')}</div>
     <div class="card-actions">
-      <button class="read" data-id="${p.id}" data-action="read" aria-label="查看《${esc(p.title)}》解读">${icon('book')}查看解读</button>
+      <button class="read" data-id="${p.id}" data-action="read" aria-label="查看《${esc(p.title)}》解读">${icon('book')}${excerpt?'查看全文与解读':'查看解读'}</button>
       ${filmLink(p)}
+      ${extra?`<button class="compare" data-action="read" data-id="${extra.id}" aria-label="对读${esc(extra.author)}《${esc(extra.title)}》">对读《${esc(extra.title)}》${icon('right')}</button>`:''}
     </div>
   </article>`
 }
 function renderDay(){
  closeGloss();
  const works=selectionFor(day);
+  const heading=works.some(p=>p.type==='文')?'一诗两词一文':'两诗两词';
+  $('#heading-text').textContent=heading;
+  if(!activeReader)document.title='诗遇 · '+heading;
  const weekend=weekday(realDay)>=5, isLatest=day===latestEdition(realDay);
  $('.prev').disabled=!available(previousEdition(day));
  $('.next').disabled=!available(nextEdition(day));
@@ -239,7 +246,6 @@ function bar(title){
  return `<div class="dialog-bar"><h2 id="panel-heading">${title}</h2>${tool('close','close','关闭')}</div>`
 }
 const home=$('#home'),reader=$('#reader');
-const readerTitle='诗遇 · 两诗两词';
 let activeReader=null,changing=false;
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 if(history.state?.readingId) history.replaceState(null,'');
@@ -279,7 +285,7 @@ function reading(p,push=true,fromAtlas=false){
  const fromList=['search','saved'].includes(view);
  const state={id:p.id,y:window.scrollY,fromAtlas,from:fromList?{mode:view,query:$('#query')?.value,scroll:body.scrollTop}:null};
  if(panel.open)panel.close();
- const source=fromList||fromAtlas?null:home.querySelector('[data-poem="'+p.id+'"]');
+ const source=fromList||fromAtlas?null:home.querySelector('[data-poem="'+(p.readWith||p.id)+'"]');
  const label=fromAtlas?'返回诗人地图':fromList?(view==='saved'?'返回收藏':'返回搜索结果'):'返回诗词';
  const rows=p.lines.map((line,i)=>`<div class="verse-row"><p class="verse-source">${verse(p,line)}</p><p class="meaning">${esc(p.meanings[i])}</p></div>`).join('');
  const page=`<div class="reader-bar"><div class="wrap"><button class="text-button" data-action="return-reader">${icon('left')}${label}</button>${controls(p,true)}</div></div>
@@ -316,19 +322,20 @@ function returnToList(){
  }
  closeGloss();
  const {from,id,y}=activeReader;
- const dest=from?null:home.querySelector('[data-poem="'+id+'"]');
+ const host=get(id)?.readWith;
+ const dest=from?null:home.querySelector('[data-poem="'+(host||id)+'"]');
  sheetChange(()=>{
    reader.hidden=true;
    home.hidden=false;
    reader.innerHTML='';
    activeReader=null;
-   document.title=readerTitle;
+   document.title='诗遇 · '+$('#heading-text').textContent;
    window.scrollTo({top:y,behavior:'instant'});
    if(from){
      library(from.mode,from.query);
      body.scrollTop=from.scroll;
      body.querySelector('[data-action="read"][data-id="'+id+'"]')?.focus({preventScroll:true});
-   }else dest?.querySelector('.read')?.focus({preventScroll:true});
+   }else dest?.querySelector(host?'.compare':'.read')?.focus({preventScroll:true});
  },dest,false)
 }
 function exitReader(){
@@ -369,18 +376,19 @@ function monthView(d){
   const n=i+first,place=i?'':'style="grid-column:'+(pad+1)+'"';
   if(weekday(n)>=5)return `<span class="rest" ${place} title="周末休刊" aria-label="${m+1}月${i+1}日，周末休刊">${i+1}</span>`;
   if(!available(n))return `<button disabled ${place} aria-label="${m+1}月${i+1}日，${n<anchor?'日历开始之前':'尚未到来'}">${i+1}</button>`;
-  const label=selectionFor(n).map(p=>'《'+esc(p.title)+'》').join(' ');
+   const group=selectionFor(n),extra=group.map(p=>companions.get(p.id)).find(Boolean);
+   const label=group.map(p=>'《'+esc(p.title)+'》').join(' ')+(extra?'　对读《'+esc(extra.title)+'》':'');
   return `<button data-action="day" data-id="${n}" ${place} aria-label="${m+1}月${i+1}日 ${label}" title="${label}" aria-pressed="${n===day}" class="${n===latest?'now':''}">${i+1}</button>`
  }).join('');
  show('calendar',`${bar('诗词日历')}<div class="calendar-box">
  <div class="month">${first>anchor?tool('prior-month','left','上个月'):'<span></span>'}<strong>${y}年${m+1}月</strong>${end<=latest?tool('next-month','right','下个月'):'<span></span>'}</div>
  <div class="grid-days">${labels}${days}</div>
- <div class="cal-foot">周一至周五，每天四首<button class="text-button" data-action="today">${latest===realDay?'回到今天':'回到周五'}</button></div></div>`)
+   <div class="cal-foot">周一至周五，每天四篇<button class="text-button" data-action="today">${latest===realDay?'回到今天':'回到周五'}</button></div></div>`)
 }
 const normalize=t=>t.replace(/[\s。，、；·？！“”《》]/g,'').toLowerCase();
 function listResults(){
  const f=view==='saved',q=normalize($('#query')?.value||'');
- const items=f?[...saved].reverse().map(get):allWorks.filter(p=>normalize(p.title+p.author+p.dynasty+p.type+p.tag+p.lines.join('')).includes(q));
+ const items=f?[...saved].reverse().map(get):POEMS.filter(p=>normalize(p.title+p.author+p.dynasty+p.type+p.tag+p.lines.join('')).includes(q));
  let html='';
  if(!items.length)html=`<div class="empty">${icon(f?'bookmark':'search')}<h3>${f?'还没有收藏':'没有找到相关诗词'}</h3><p>${f?'点一下诗词右上角的书签，就能在这里重读。':'试试别的诗名、作者或诗句。'}</p></div>`;
  else html=`<div class="count">共 ${items.length} ${items.some(p=>p.type==='文')?'篇':'首'}${f?' · 收藏保存在当前浏览器中':''}</div>`+
