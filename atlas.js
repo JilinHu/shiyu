@@ -78,7 +78,7 @@ function show(){
  const backLabel=at?'回到 '+at+' 年':previous?'回到'+previous:'年代演示';
  $('#intro').innerHTML=city?
  `<h2>${e(city.city)}<small>${city.names.size} 位诗人 · ${city.rows.reduce((n,r)=>n+r.stop.works.length,0)} 篇</small><button id="return">‹ ${e(backLabel)}</button></h2><p>${city.labels.length?'诗中旧地 · '+e(city.labels.join('、'))+'　':''}${e([...city.names].join('、'))}</p>`:
- `<div class="bioHead">${portrait(poet.name)}<div><h2><b>${poet.era}</b>${e(poet.name)}<small>${e(poet.life)}</small></h2><button class="birthJump" data-year="${chronicle.life(poet.name).birth}" data-person="${poet.name}">从出生年开始看 ›</button></div></div><p>${e(poet.intro)}</p>`;
+ `<div class="bioHead">${portrait(poet.name)}<div><h2><b>${poet.era}</b>${e(poet.name)}<small>${e(poet.life)}</small></h2>${journeyButton(poet.name)}<button class="birthJump" data-year="${chronicle.life(poet.name).birth}" data-person="${poet.name}">从出生年看同代人 ›</button></div></div><p>${e(poet.intro)}</p>`;
  const rows=city?city.rows:poet.stops.map((stop,index)=>({stop,index,poet}));
  list.innerHTML=(city?'':chronicle.biography(poet.name))+rows.map(entry).join('');
  $('#legend').textContent=city?city.city+' · '+city.names.size+' 位诗人':poet.name+' · 精选 '+poet.stops.length+' 站';
@@ -110,7 +110,7 @@ document.addEventListener('click',ev=>{
  if(work&&!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey&&!ev.altKey){
   chronicle.pause();
   const panel=chronicle.active?$('#living'):scrollBox;
-  const atlas={hash:location.hash,previous,lastStep,zoom,ox,oy,width,height,top:panel.scrollTop,
+  const atlas={hash:location.hash,previous,lastStep,previousView:chronicle.previousView,zoom,ox,oy,width,height,top:panel.scrollTop,
    work:work.dataset.work,offset:work.getBoundingClientRect().top-panel.getBoundingClientRect().top};
   try{history.replaceState({...history.state,atlas},'')}catch{/* The link still carries the map selection. */}
   return
@@ -133,6 +133,16 @@ function fit(){
  if(!width||!height)return;
  minZoom=Math.max(width/W,height/H);
  if(chronicle.active){
+  if(chronicle.journey){
+   const pts=chronicle.journey.events.map(r=>point(r[4],r[5]));
+   const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+   const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
+   // One fixed view per lifetime keeps earlier lines visible throughout playback.
+   zoom=Math.max(minZoom,Math.min(1.5,(width-206)/(r-l||1),(height-128)/(b-t||1)));
+   ox=width/2-(l+r)*zoom/2;
+   oy=height/2-(b+t)*zoom/2;
+   draw();return
+  }
   // Leave enough room for the northernmost and southernmost stops.
   minZoom=Math.min(minZoom,height/1320);
   zoom=Math.max(minZoom,Math.min((width-118)/1200,(height-112)/1160));

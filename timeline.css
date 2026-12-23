@@ -73,8 +73,9 @@ main{grid-template-rows:minmax(0,1fr)}
 #scaleMarks b{position:absolute;font:14px/1 Georgia,serif;color:#4c5847;top:-17px;transform:translateX(-50%)}
 #lifeBars i{top:26px;width:7px;height:7px;transform:translateX(-50%) rotate(45deg);background:#a75937;box-shadow:0 0 0 1px #f0e3be;z-index:1}
 #yearRange{position:absolute;z-index:2;left:-10px;top:13px;width:calc(100% + 20px);margin:0;height:33px;appearance:none;background:transparent;cursor:ew-resize;accent-color:var(--red)}
-#yearRange::-webkit-slider-thumb{appearance:none;width:20px;height:20px;background:var(--red);border:3px solid #fff2cf;box-shadow:0 0 0 1px var(--red),0 2px 6px #4b321f55;border-radius:50%}
-#yearRange::-moz-range-thumb{width:14px;height:14px;background:var(--red);border:3px solid #fff2cf;box-shadow:0 0 0 1px var(--red);border-radius:50%}
+#yearRange::-webkit-slider-thumb{appearance:none;width:20px;height:20px;opacity:0}
+#yearRange::-moz-range-thumb{width:20px;height:20px;border:0;opacity:0}
+#yearTrack:after{content:'';position:absolute;z-index:3;pointer-events:none;left:var(--cur);top:19.5px;transform:translateX(-50%);box-sizing:border-box;width:20px;height:20px;background:var(--red);border:3px solid #fff2cf;box-shadow:0 0 0 1px var(--red),0 2px 6px #4b321f55;border-radius:50%}
 #moments{display:flex;justify-content:space-between;margin:3px -9px 0}
 #moments button{border:1px solid transparent;padding:4px 8px;color:#3c5545;font-size:14px;border-radius:4px;white-space:nowrap}
 #moments em{font:14px Georgia,serif;color:#95422f}
@@ -143,4 +144,77 @@ input:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-o
  #contemporaries{grid-template-columns:repeat(4,1fr)}
  #living{min-height:240px;max-height:55vh;flex-basis:auto}
  #scaleMarks b{font-size:12px}
+}
+
+/* Single-poet playback shares the timeline and the terrain. */
+body:not(.in-journey) #journeyBar,.in-journey #eraBar{display:none}
+.journeyStart,#restartJourney{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:14px;border-radius:4px;background:#165749;color:#ffefcc;white-space:nowrap;padding:6px 10px}
+.journeyStart svg{width:13px;height:13px}
+.journeyStart:hover,#restartJourney:hover{background:var(--red);color:#fff2d3}
+.lifeActions{display:flex;align-items:center;margin-left:auto;gap:7px}
+.lifeActions .journeyStart{background:none;border:1px solid #47644d60;color:var(--pine);padding:4px 7px}
+.lifeActions .journeyStart:hover,.chosen .journeyStart{background:var(--pine);color:#ffedcc}
+.bioHead .journeyStart{margin:8px 12px 0 0}
+#journeyBar{display:flex;align-items:center;gap:18px;padding:10px var(--pad);border-bottom:1px solid var(--rule);flex:none}
+#traveller{display:flex;align-items:center;gap:16px;--size:48px}
+#traveller h2{font-size:31px;white-space:nowrap}
+#traveller>span:last-child{font-size:16px;letter-spacing:.035em;color:var(--muted);border-left:1px solid var(--rule);padding-left:18px;white-space:nowrap}
+#switchPoet{margin-left:auto;font-size:15px;width:130px}
+#restartJourney{padding:7px 13px}
+#restartJourney svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#exitJourney{color:var(--pine);font-size:15px;white-space:nowrap}
+#exitJourney:hover{color:var(--red)}
+.in-journey #yearIntro p{font-size:clamp(15px,1.13vw,18px);line-height:1.75;margin-top:8px}
+.in-journey #yearIntro h2{font-size:clamp(29px,2.3vw,39px)}
+.in-journey #living{padding:5px 5% 20px}
+.waypoints{list-style:none;padding:0;margin:0}
+.waypoints button{position:relative;width:100%;text-align:left;padding:10px 12px;display:grid;grid-template-columns:26px minmax(80px,1fr) auto 1fr;gap:12px;align-items:center;border-radius:4px}
+.waypoints button:before{content:'';position:absolute;left:24px;height:100%;width:1px;background:var(--rule);top:0}
+.waypoints li:first-child button:before{top:50%;height:50%}
+.waypoints li:last-child button:before{height:50%}
+.waypoints i{position:relative;text-align:center;display:block;border:1px solid #86745180;line-height:24px;background:#f3e8cc;border-radius:50%;font:14px/24px Georgia,serif;color:var(--muted)}
+.waypoints time{white-space:nowrap;font-size:15px}
+.waypoints span{display:block;text-align:right;font-size:14px;color:var(--muted)}
+.waypoints b{font-size:17px;letter-spacing:.04em}
+.waypoints .past i{color:#fff2d8;background:var(--pine)}
+.waypoints button:hover{background:#e2cca653}
+.waypoints button[aria-current=true]{color:var(--red);background:linear-gradient(90deg,#e2c19188,#ecd2a559)}
+.waypoints button[aria-current=true] i{color:#fff2d8;background:var(--red);outline:1px solid #a43c2788;outline-offset:2px}
+.in-journey #lifeBars i{height:6px;width:6px}
+#visited{position:absolute;inset:0;pointer-events:none}
+.pastLabel{position:absolute;pointer-events:auto;font-size:14px;line-height:22px;padding:0 4px;white-space:nowrap;text-shadow:0 0 3px #fff0c0;font-weight:600;color:#65331c;background:#faedc3d4;border-radius:3px;box-shadow:0 1px 3px #70532e35}
+.pastLabel:hover{color:var(--red);background:#fff0c6;border-radius:4px}
+.trail,.underTrail{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.underTrail{stroke:#ffefc6;stroke-width:4.6;opacity:.86}
+.trail{stroke:#a13b25;stroke-width:2.25}
+.pastDot{fill:var(--red);stroke:#fff1ce;stroke-width:1.5}
+.travellingSeal{display:grid;place-items:center;width:var(--size);height:var(--size);border:2px solid var(--rim);border-radius:50%;background:var(--paper),#fff0c7;box-shadow:0 2px 8px #5d401936}
+.travellingSeal svg{width:96%;height:96%;color:var(--rim);stroke:currentColor;stroke-linejoin:round;fill:none}
+.travellingSeal{background:var(--paper),#f5e7bf}
+.in-journey #yearIntro{max-height:65%;overflow-y:auto;scrollbar-width:thin}
+.in-journey #yearIntro p{max-width:39em}
+.in-journey .facePin{cursor:default}
+.in-journey .facePin.travelling{cursor:pointer}
+.in-journey #yearIntro h2 small:empty{display:none}
+.facePin.travelling .plaque{background:var(--rim);color:#ffefc9}
+.facePin.travelling .plaque b{color:inherit}
+@media(max-width:1380px){
+ .lifeActions{gap:4px}
+ .lifeActions .journeyStart,.lifeActions .viewLife{font-size:13px;padding-inline:5px}
+ .lifeTop .find{gap:10px}
+ .lifeTop .find small{margin-left:6px}
+ .lifeTop .find strong{font-size:19px}
+ .lifeEvent{margin-left:5px}
+ .bioHead{gap:12px}
+ .waypoints button{gap:8px;grid-template-columns:26px 105px auto 1fr}
+}
+@media(max-height:800px){
+ #journeyBar{padding-block:7px}
+ #traveller{--size:43px}
+ .waypoints button{padding-block:8px}
+ .bioHead .journeyStart{margin:6px 10px 0 0;padding-block:4px}
+}
+@media(max-width:1060px){
+ #traveller>span:last-child{display:none}
+ #journeyBar{gap:10px;flex-wrap:wrap}
 }

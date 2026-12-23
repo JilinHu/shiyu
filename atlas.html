@@ -8,11 +8,12 @@
 <link rel="preload" as="image" href="art/geography.webp">
 <link rel="preload" as="image" href="art/poets.webp">
 <link rel="stylesheet" href="atlas.css?v=9">
-<link rel="stylesheet" href="timeline.css?v=9">
+<link rel="stylesheet" href="timeline.css?v=10">
 <script src="atlas-data.js?v=9" defer></script>
 <script src="atlas-years.js?v=9" defer></script>
-<script src="timeline.js?v=9.1" defer></script>
-<script src="atlas.js?v=9.1" defer></script>
+<script src="journey.js?v=10" defer></script>
+<script src="timeline.js?v=10" defer></script>
+<script src="atlas.js?v=10" defer></script>
 </head>
 <body>
 <header>
@@ -24,6 +25,12 @@
   </div>
   <a class="home" href="./">‹　返回今日诗词</a>
 </header>
+<div id="journeyBar">
+  <div id="traveller"></div>
+  <select id="switchPoet" aria-label="切换行迹诗人"></select>
+  <button id="restartJourney"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1.2 7M4 4v6h6"/></svg>从头播放</button>
+  <button id="exitJourney">回到年代演示 ›</button>
+</div>
 <div id="eraBar">
   <div id="dynasties"><button data-era="唐">唐</button><button data-era="宋">宋</button></div>
   <div id="contemporaries" aria-label="同代诗人"></div>
@@ -44,6 +51,7 @@
   <div id="land">
    <div id="terrain"></div>
    <svg id="routes" aria-hidden="true"></svg>
+   <div id="visited"></div>
    <div id="markers"></div>
    <div class="cartouche" aria-hidden="true">山河行迹<span>唐宋</span></div>
    <div id="yearMark"><span id="yearDynasty"></span><strong id="yearNumber"></strong><small>年</small></div>
