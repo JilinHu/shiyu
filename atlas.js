@@ -25,7 +25,7 @@ for(const c of cities){
  c.xy=coord(c.rows[0].stop)
 }
 citySelect.innerHTML='<option value="">选择地点</option>'+[...cities].sort((a,b)=>a.city.localeCompare(b.city,'zh-CN')).map(c=>`<option value="${e(c.city)}">${e(c.city)}${c.labels.length?' · '+e(c.labels.join(' / ')):''}</option>`).join('');
-$('#poets').innerHTML=['唐','宋'].map(d=>'<b>'+d+'</b>'+poets.filter(p=>p.era===d).map(p=>`<button data-poet="${e(p.name)}">${e(p.name)}</button>`).join('')).join('');
+$('#poets').innerHTML=['唐','宋'].map(d=>'<b>'+d+'</b>'+poets.filter(p=>p.era===d).map(p=>`<button data-poet="${e(p.name)}">${portrait(p.name)}${e(p.name)}</button>`).join('')).join('');
 let poet,city,step=0,previous='苏轼',lastStep=0;
 if(typeof history!=='undefined'&&'scrollRestoration' in history)history.scrollRestoration='manual';
 function openPoet(name,index=0){location.hash=new URLSearchParams({poet:name,step:index+1})}
@@ -39,12 +39,13 @@ function entry({poet:p,stop:s,index:i},n){
  const name=city?p.name:s.place;
  const note=city?s.place:s.place!==s.city?'今'+s.city:'';
  return `<article class="${!city&&step===i?'current':''}">
- <button class="stage" data-poet="${e(p.name)}" data-step="${i}" title="${city?'查看'+e(name)+'的生平':'在地图上定位'}"><i>${n+1}</i><time>${e(s.year)}</time><strong>${e(name)}${city?' ›':''}</strong><small>${e(note)}</small></button>
+ <button class="stage" data-poet="${e(p.name)}" data-step="${i}" title="${city?'查看'+e(name)+'的生平':'在地图上定位'}"><i>${n+1}</i><time>${e(s.year)}</time>${city?portrait(p.name):''}<strong>${e(name)}${city?' ›':''}</strong><small>${e(note)}</small></button>
  <h3>${e(s.state)}</h3><p>${e(s.event)}</p>${s.works.map(piece).join('')}
  ${city?`<button class="to-city" data-poet="${e(p.name)}" data-step="${i}">查看${e(p.name)}的生平 ›</button>`:`<button class="to-city" data-city="${e(s.city)}">在${e(s.city)}写诗的 ${places.get(s.city).names.size} 位诗人 ›</button>`}</article>`
 }
 function show(){
  const q=new URLSearchParams(location.hash.slice(1));
+ if(chronicle.route(q))return;
  const saved=typeof history!=='undefined'&&history.state?.atlas;
  const restore=saved&&saved.hash===location.hash;
  if(restore){previous=saved.previous;lastStep=saved.lastStep}
@@ -57,13 +58,13 @@ function show(){
  document.title=(city?city.city:poet.name)+' · 诗人地图 · 诗遇';
  $('#intro').innerHTML=city?
  `<h2>${e(city.city)}<small>${city.names.size} 位诗人 · ${city.rows.reduce((n,r)=>n+r.stop.works.length,0)} 篇</small><button id="return">‹ 回到${e(previous)}</button></h2><p>${city.labels.length?'诗中旧地 · '+e(city.labels.join('、'))+'　':''}${e([...city.names].join('、'))}</p>`:
- `<h2><b>${poet.era}</b>${e(poet.name)}<small>${e(poet.life)}</small></h2><p>${e(poet.intro)}</p>`;
+ `<div class="bioHead">${portrait(poet.name)}<div><h2><b>${poet.era}</b>${e(poet.name)}<small>${e(poet.life)}</small></h2><button class="birthJump" data-year="${chronicle.life(poet.name).birth}" data-person="${poet.name}">从出生年开始看 ›</button></div></div><p>${e(poet.intro)}</p>`;
  const rows=city?city.rows:poet.stops.map((stop,index)=>({stop,index,poet}));
- list.innerHTML=rows.map(entry).join('');
- $('#legend').textContent=city?city.city+' · '+city.names.size+' 位诗人':poet.name+' · '+poet.stops.length+' 站';
+ list.innerHTML=(city?'':chronicle.biography(poet.name))+rows.map(entry).join('');
+ $('#legend').textContent=city?city.city+' · '+city.names.size+' 位诗人':poet.name+' · 精选 '+poet.stops.length+' 站';
  scrollBox.scrollTop=0;
  if(!city&&step){
-  const a=list.children[step];
+  const a=list.children[step+1];
   scrollBox.scrollTop=a.getBoundingClientRect().top-list.getBoundingClientRect().top
  }
  fit();
@@ -87,17 +88,20 @@ function show(){
 document.addEventListener('click',ev=>{
  const work=ev.target.closest('a[data-work]');
  if(work&&!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey&&!ev.altKey){
-  const atlas={hash:location.hash,previous,lastStep,zoom,ox,oy,width,height,top:scrollBox.scrollTop,
-   work:work.dataset.work,offset:work.getBoundingClientRect().top-scrollBox.getBoundingClientRect().top};
+  chronicle.pause();
+  const panel=chronicle.active?$('#living'):scrollBox;
+  const atlas={hash:location.hash,previous,lastStep,zoom,ox,oy,width,height,top:panel.scrollTop,
+   work:work.dataset.work,offset:work.getBoundingClientRect().top-panel.getBoundingClientRect().top};
   try{history.replaceState({...history.state,atlas},'')}catch{/* The link still carries the map selection. */}
   return
  }
  const b=ev.target.closest('button');if(!b)return;
+ if(chronicle.handle(b))return;
  if(b.id==='return'){openPoet(previous,lastStep);return}
  if(b.dataset.city){if(b.dataset.city===city?.city)fit();else openCity(b.dataset.city);return}
  if(b.dataset.poet){
   const i=Number(b.dataset.step)||0;
-  if(!city&&b.dataset.poet===poet.name&&step===i){fit();if(!i)scrollBox.scrollTop=0;return}
+  if(!chronicle.active&&!city&&b.dataset.poet===poet.name&&step===i){fit();if(!i)scrollBox.scrollTop=0;return}
   openPoet(b.dataset.poet,i);
  }
 });
@@ -108,6 +112,13 @@ function fit(){
  width=land.clientWidth;height=land.clientHeight;
  if(!width||!height)return;
  minZoom=Math.max(width/W,height/H);
+ if(chronicle.active){
+  // Leave enough room for the northernmost and southernmost stops.
+  minZoom=Math.min(minZoom,height/1320);
+  zoom=Math.max(minZoom,Math.min((width-118)/1200,(height-112)/1160));
+  ox=width/2-(113.2-89)*52*zoom;oy=height/2-(44-29.9)*60*zoom;
+  draw();return
+ }
  const pts=city?cities.map(c=>c.xy):poet.stops.map(coord);
  const range=d=>[Math.min(...pts.map(p=>p[d])),Math.max(...pts.map(p=>p[d]))];
  const [l,r]=range('x'),[t,b]=range('y');
@@ -123,8 +134,9 @@ const provinces=[
  ['东 海',124.1,29.1,1],['南 海',115.8,19.2,1],['长 江',116.6,30,1],['黄 河',114.3,35.1,1],['汉 水',112,32,1]
 ];
 function draw(){
- ox=clamp(ox,width-W*zoom,0);oy=clamp(oy,height-H*zoom,0);
+ ox=W*zoom<width?(width-W*zoom)/2:clamp(ox,width-W*zoom,0);oy=clamp(oy,height-H*zoom,0);
  terrain.style.cssText=`width:${W*zoom}px;height:${H*zoom}px;transform:translate(${ox}px,${oy}px)`;
+ if(chronicle.active){chronicle.plot();return}
  const path=city?[]:poet.stops.map(s=>screen(coord(s)));
  let route='';
  for(let i=1;i<path.length;i++){
@@ -143,6 +155,10 @@ function draw(){
    return {...pos,c,label,stop,active,ns,rank:(active?200:0)+(stop?100:0)+c.names.size}
  }).filter(p=>p.x>=0&&p.y>=0&&p.x<=width&&p.y<=height).sort((a,b)=>b.rank-a.rank);
  const visible=[];
+ if(!city){
+  const activePin=pins.find(p=>p.active);
+  if(activePin)boxes.push([activePin.x-27,activePin.y-70,activePin.x+27,activePin.y-14])
+ }
  // Keep a leader at the true coordinate when neighbouring stops would cover each other.
  let leaders='';
  for(const pin of pins.filter(p=>p.stop)){
@@ -185,6 +201,10 @@ function draw(){
    html+=`<span class="regional ${water?'water':''}" style="left:${x}px;top:${y}px">${name}</span>`;
  }
  markers.innerHTML=html
+ if(!city){
+  const selected=markers.querySelector('.pin.active i');
+  if(selected)selected.insertAdjacentHTML('beforeend',portrait(poet.name))
+ }
 }
 function scale(k,x=width/2,y=height/2){
  const next=clamp(zoom*k,minZoom,3.3);
@@ -203,6 +223,7 @@ land.onpointerdown=ev=>{
 };
 land.onpointermove=ev=>{if(!drag)return;ox=ev.clientX-drag.x;oy=ev.clientY-drag.y;draw()};
 land.onlostpointercapture=land.onpointerup=land.onpointercancel=()=>{drag=null};
+const chronicle=makeChronicle();
 window.addEventListener('hashchange',show);
 show();
 new ResizeObserver(()=>{

@@ -6,17 +6,29 @@
 <title>诗人地图 · 诗遇</title>
 <link rel="icon" href="seal.svg" type="image/svg+xml">
 <link rel="preload" as="image" href="art/geography.webp">
-<link rel="stylesheet" href="atlas.css?v=7">
-<script src="atlas-data.js?v=7" defer></script>
-<script src="atlas.js?v=7" defer></script>
+<link rel="preload" as="image" href="art/poets.webp">
+<link rel="stylesheet" href="atlas.css?v=9">
+<link rel="stylesheet" href="timeline.css?v=9">
+<script src="atlas-data.js?v=9" defer></script>
+<script src="atlas-years.js?v=9" defer></script>
+<script src="timeline.js?v=9" defer></script>
+<script src="atlas.js?v=9" defer></script>
 </head>
 <body>
 <header>
   <a class="brand" href="./"><img src="seal.svg" width="34" height="34" alt="">诗遇</a>
   <h1>诗人地图</h1>
-  <div class="summary">唐宋十六家 <i></i> 四十八地</div>
+  <div class="modes" aria-label="地图视图">
+   <button id="yearsMode"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>年代演示</button>
+   <button id="peopleMode"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Zm6-3v15m6-12v15"/></svg>诗人行迹</button>
+  </div>
   <a class="home" href="./">‹　返回今日诗词</a>
 </header>
+<div id="eraBar">
+  <div id="dynasties"><button data-era="唐">唐</button><button data-era="宋">宋</button></div>
+  <div id="contemporaries" aria-label="同代诗人"></div>
+  <select id="yearCity" aria-label="按地点读诗"></select>
+</div>
 <div class="browse">
   <nav id="poets" aria-label="选择诗人"></nav>
   <div class="locations">
@@ -34,15 +46,39 @@
    <svg id="routes" aria-hidden="true"></svg>
    <div id="markers"></div>
    <div class="cartouche" aria-hidden="true">山河行迹<span>唐宋</span></div>
+   <div id="yearMark"><span id="yearDynasty"></span><strong id="yearNumber"></strong><small>年</small></div>
    <div class="compass" aria-hidden="true">北<svg width="31" height="37" viewBox="0 0 32 40"><path fill="currentColor" d="M16 0 23 29 16 23 9 29Z"/><path stroke="currentColor" fill="none" d="M16 20V38M0 20H32"/><circle stroke="currentColor" cx="16" cy="20" r="10" fill="none"/></svg></div>
    <div class="map-tools"><button id="plus" aria-label="放大地图">＋</button><button id="minus" aria-label="缩小地图">−</button><button id="fit" aria-label="重置地图" title="重置视野"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 4H4V9M15 4H20V9M9 20H4V15M15 20H20V15"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-   <div class="legend"><span id="legend"></span><span>点击地名，读历代作品</span></div>
+   <div class="legend"><span id="legend"></span><span id="hint">点击地名，读历代作品</span></div>
   </div>
   <div class="caption">
-   <span>地名依时代标注，连线仅示先后。山川海岸参照今貌。</span>
+   <span id="captionText">地名依时代标注，连线仅示先后。山川海岸参照今貌。</span>
    <a href="https://www.naturalearthdata.com/downloads/50m-physical-vectors/" target="_blank" rel="noopener">底图数据 · Natural Earth ↗</a>
   </div>
  </section>
  <aside id="side" aria-label="生平与作品"><div id="intro" aria-live="polite"></div><div id="scroll" tabindex="0"><div id="entries"></div></div></aside>
+ <aside id="yearSide" aria-label="同年诗人">
+   <div id="yearIntro"></div>
+   <div id="living" tabindex="0"></div>
+ </aside>
 </main>
+<footer id="timeDock" aria-label="拖动时间轴">
+ <div id="transport">
+  <button id="prevYear" title="上一年" aria-label="上一年"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+  <button id="playYears" aria-label="播放年代演示" title="播放年代演示"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"/></svg></button>
+  <button id="nextYear" title="下一年" aria-label="下一年"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+ </div>
+ <div id="timeRail">
+  <div id="yearTrack">
+   <div id="lifeBars" aria-hidden="true"></div>
+   <div id="scaleMarks" aria-hidden="true"></div>
+   <input id="yearRange" type="range" aria-label="年份" min="689" max="858" value="744" step="1">
+  </div>
+  <div id="moments" aria-label="跳到重要年份"></div>
+ </div>
+ <div class="timing">
+   <label><input id="yearField" type="number" aria-label="输入公元年份" inputmode="numeric" min="689" max="1210"> 年</label>
+   <select id="rate" aria-label="播放速度"><option value="1">1 倍速</option><option value="2">2 倍速</option><option value="4">4 倍速</option><option value="0.5">0.5 倍速</option></select>
+ </div>
+</footer>
 </body></html>

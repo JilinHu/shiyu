@@ -1,0 +1,146 @@
+/* Two views share the same terrain, projection and map controls. */
+.time-view .browse,.time-view .cartouche,.time-view #side,
+body:not(.time-view) :is(#yearSide,#yearMark,#eraBar,#timeDock){display:none}
+header,.browse,#eraBar,#timeDock{flex:none}
+main{grid-template-rows:minmax(0,1fr)}
+.left{min-height:0}
+.portrait{display:inline-block;flex:none;width:var(--size,40px);height:var(--size,40px);border-radius:50%;background:#e8d3a6 url(art/poets.webp) no-repeat;background-size:400% 400%;box-shadow:0 0 0 1px #926d3980}
+.modes{margin-left:clamp(12px,2vw,38px);display:flex;align-items:center;gap:2px;padding:3px;background:#e8e1bd88;border:1px solid #68705555;border-radius:6px}
+.modes button{padding:6px 16px;display:flex;align-items:center;gap:7px;letter-spacing:.07em;border-radius:4px;font-size:15px}
+.modes svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.modes [aria-pressed=true],#dynasties [aria-pressed=true]{background:var(--pine);color:#fff2d3}
+#eraBar{display:flex;gap:1.4vw;padding:10px var(--pad);border-bottom:1px solid var(--rule);align-items:center}
+#dynasties{display:flex;border:1px solid #53674c91;border-radius:4px}
+#dynasties button{font:23px/34px var(--brush);width:36px}
+#contemporaries{display:grid;flex:1;grid-template-columns:repeat(8,1fr);gap:4px}
+#contemporaries button{text-align:left;display:flex;align-items:center;justify-content:center;gap:clamp(5px,.66vw,13px);position:relative;white-space:nowrap;border-radius:5px;padding:5px 1px;color:#626753;font-weight:600;font-size:clamp(15px,1.16vw,19px)}
+#contemporaries small{display:block;font:12px/1.6 'Microsoft YaHei',sans-serif;color:#68705b}
+#contemporaries .portrait{--size:clamp(30px,2.85vw,47px);filter:sepia(.4) grayscale(.6);opacity:.62}
+#contemporaries .alive{color:var(--pine)}
+#contemporaries .born,#contemporaries .born small{color:var(--red)}
+#contemporaries :is(.alive,:hover) .portrait{opacity:1;filter:none;box-shadow:0 0 0 1px #f6e7bd,0 0 0 2px currentColor}
+#contemporaries button:is(:hover,[aria-pressed=true]){color:var(--red);background:#b3884022}
+#yearCity{width:121px;font-size:14px;color:var(--pine);padding-left:10px}
+#yearMark{pointer-events:none;position:absolute;left:3.8%;top:4.7%;display:flex;align-items:baseline;gap:7px;text-shadow:0 0 3px #fff1cc,0 0 12px #feefc1}
+#yearDynasty{align-self:center;color:#ffedc5;background:var(--red);text-shadow:none;padding:1px 3px;border:1px solid #ffe9bd;outline:1px solid var(--red);font:21px/1.25 var(--brush);border-radius:3px;margin-right:3px}
+#yearNumber{font:clamp(36px,3.4vw,58px)/1 Georgia,serif;letter-spacing:.01em}
+#yearMark small{font:21px var(--brush)}
+.facePin{--size:54px;--rim:var(--pine);position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:flex;flex-direction:column;align-items:center;white-space:nowrap;z-index:1}
+.facePin:is(.red,:hover,:focus-visible){--rim:var(--red);z-index:2}
+.facePin .portrait{outline:2px solid var(--rim);outline-offset:2px;box-shadow:0 0 0 3px #fff1c9,0 3px 10px 3px #4832154d}
+.facePin.uncertain .portrait{outline-style:dashed}
+.facePin .plaque{font-size:14px;color:#223e32;background:var(--paper),#fbf0cf;padding:2px 7px;margin-top:5px;border:1px solid var(--rim);border-radius:4px;box-shadow:0 2px 4px #543e1640}
+.plaque b{color:var(--rim)}
+.facePin:is(:hover,[aria-pressed=true]) .plaque,.facePin:is(:hover,[aria-pressed=true]) b{color:#fff1d3;background:var(--red)}
+.facePin em{position:absolute;top:-6px;left:calc(50% + 13px);font:17px/1.12 var(--brush);color:#fff0ca;border:1px solid #fff2cd;background:var(--red);padding:1px 3px;border-radius:3px}
+#yearIntro{padding:20px 6.4%;background:linear-gradient(98deg,#efe6c7 6%,#f3e8cbcc 63%,#d9debe80),url(art/panorama.webp) 72% 48%/cover;border-bottom:1px solid var(--rule)}
+.kicker{display:flex;align-items:baseline;justify-content:space-between;color:var(--red);font-size:15px;letter-spacing:.1em}
+.kicker span{font-size:13px;color:#3e5245;letter-spacing:.04em}
+#yearIntro h2{font-size:clamp(25px,2.08vw,36px);line-height:1.34;margin-top:7px}
+#living{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;scrollbar-width:thin;scrollbar-color:#829077 #f0e6c8}
+.lifeRow,.gap{padding:18px 6.4%;position:relative}
+.lifeRow+.lifeRow:before{content:'';position:absolute;top:0;left:6.4%;width:87%;border-top:1px dashed var(--rule)}
+.chosen{background:linear-gradient(100deg,#d8b87949,#e7c27e14);box-shadow:inset 3px 0 var(--red)}
+.lifeTop,.find{display:flex;align-items:center}
+.find{text-align:left;gap:14px;--size:45px}
+.find strong{font-weight:600;font-size:21px;letter-spacing:.08em}
+.find small{font-size:14px;margin-left:10px;color:var(--muted)}
+.lifeEvent,.where i{display:inline-block;border:1px solid currentColor;font:13px var(--serif);color:var(--muted);padding:1px 4px;border-radius:3px;margin-left:9px;vertical-align:2px}
+.lifeEvent.born{color:#fff3d5;background:var(--red);border-color:var(--red)}
+.where{display:block;font-size:15px;color:var(--pine);margin-top:3px}
+.where i{font-size:12px;margin:0 1px 0 0;padding:0 2px;vertical-align:1px}
+.viewLife{margin-left:auto;font-size:14px;color:var(--pine);white-space:nowrap;padding:5px 0 5px 7px}
+.lifeRow p,.gap{color:#394a3e;font-size:clamp(15px,1.11vw,18px);line-height:1.8;margin-top:10px}
+.lifeRow p+p{margin-top:4px}
+.interval{font-size:.9em;color:#70613e;margin-right:4px}
+.skipTo{color:var(--pine);font-size:14px;margin-top:7px}
+.quickRead{display:inline-block;font-size:15px;color:var(--red);margin:8px 12px 0 -5px}
+.quickRead:hover,.birthJump:hover,.viewLife:hover{text-decoration:underline}
+#timeDock{display:flex;align-items:center;gap:clamp(27px,3.3vw,68px);padding:14px var(--pad) 15px;background:var(--paper),linear-gradient(90deg,#d4d9b9,#f2e7c6 35%,#eae2bf 76%,#d3d9b9);border-top:1px solid #8c805f88;box-shadow:0 -3px 16px #5f492414;z-index:4}
+#transport{display:flex;align-items:center;gap:4px}
+#transport button{display:grid;place-items:center;width:32px;height:42px;color:var(--pine)}
+#transport svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#transport #playYears{width:46px;height:46px;background:var(--pine);color:#fff2d4;border:1px solid #f7ebbf;outline:1px solid var(--pine);border-radius:50%}
+#playYears svg{width:24px;height:24px;stroke:none;fill:currentColor}
+#transport button:hover{color:var(--red)}
+#transport #playYears:hover{background:var(--red);outline-color:var(--red)}
+#timeRail{flex:1;min-width:0}
+#yearTrack{position:relative;height:46px}
+#yearTrack:before{content:'';position:absolute;left:0;top:28px;right:0;height:3px;background:linear-gradient(to right,var(--pine) var(--cur),#968a655e var(--cur))}
+#scaleMarks i,#lifeBars i{position:absolute}
+#scaleMarks i{top:23px;width:1px;height:5px;background:#786b477d}
+#scaleMarks i.major{top:17px;height:11px;background:#615c46}
+#scaleMarks b{position:absolute;font:14px/1 Georgia,serif;color:#4c5847;top:-17px;transform:translateX(-50%)}
+#lifeBars i{top:26px;width:7px;height:7px;transform:translateX(-50%) rotate(45deg);background:#a75937;box-shadow:0 0 0 1px #f0e3be;z-index:1}
+#yearRange{position:absolute;z-index:2;left:-10px;top:13px;width:calc(100% + 20px);margin:0;height:33px;appearance:none;background:transparent;cursor:ew-resize;accent-color:var(--red)}
+#yearRange::-webkit-slider-thumb{appearance:none;width:20px;height:20px;background:var(--red);border:3px solid #fff2cf;box-shadow:0 0 0 1px var(--red),0 2px 6px #4b321f55;border-radius:50%}
+#yearRange::-moz-range-thumb{width:14px;height:14px;background:var(--red);border:3px solid #fff2cf;box-shadow:0 0 0 1px var(--red);border-radius:50%}
+#moments{display:flex;justify-content:space-between;margin:3px -9px 0}
+#moments button{border:1px solid transparent;padding:4px 8px;color:#3c5545;font-size:14px;border-radius:4px;white-space:nowrap}
+#moments em{font:14px Georgia,serif;color:#95422f}
+#moments button:is([aria-current=true],:hover){color:#8b341d;border-color:#aa634867;background:#c37c4614}
+.timing{display:grid;justify-items:center;gap:6px}
+.timing label{display:flex;gap:6px;align-items:center}
+#yearField,#rate{background:#f9efcf91;border:1px solid #78684478;color:var(--ink);border-radius:4px}
+#yearField{width:67px;font:17px/1.6 Georgia,serif;padding-left:8px}
+#rate{font-size:14px;padding:5px;width:94px}
+input:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+/* Profiles, literary stops and city lists */
+#poets button{--size:27px;display:flex;align-items:center;gap:7px;justify-content:center;min-width:0;width:96%;white-space:nowrap;height:36px}
+.bioHead{--size:65px;display:flex;align-items:center;gap:17px}
+.birthJump{margin-top:7px;color:var(--pine);font-size:14px}
+.stage{align-items:center;--size:30px}
+.chronology{padding:16px 0 15px 29px;border-bottom:1px dashed var(--rule)}
+.chronology summary{color:var(--pine);cursor:pointer;font-weight:600}
+.chronology small{color:var(--muted);font-weight:400;margin-left:9px}
+.chronology ol{margin:16px 0 0;padding:0;list-style:none}
+.chronology li+li{margin-top:14px}
+.chronology button{font-size:15px;color:var(--red);text-align:left}
+.chronology p{line-height:1.7;font-size:15px;margin-top:4px}
+.pin.active i .portrait,.pin.active:hover i .portrait{--size:44px;position:absolute;display:block;top:auto;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);border-radius:50%;background:#e8d3a6 url(art/poets.webp) no-repeat;background-size:400% 400%;box-shadow:0 0 0 2px #fff2cf,0 0 0 4px var(--red)}
+.pin.active:hover i,.pin.active:focus-visible i{transform:none}
+@media(max-width:1250px){
+ #eraBar{gap:1vw;padding-inline:1.5vw}
+ #contemporaries button{gap:5px;font-size:15px}
+ #contemporaries small{font-size:11px}
+ #poets button{gap:4px;font-size:15px;letter-spacing:0;--size:24px}
+ #moments button{font-size:13px;padding-inline:4px}
+ .locations label{display:none}.locations{grid-template-columns:1fr;padding-left:1.3vw}
+ .browse{gap:1.3vw}
+ #timeDock{gap:2.6vw}
+}
+@media(max-height:800px){
+ header{height:51px}
+ #eraBar{padding-block:6px}
+ #contemporaries button{padding-block:3px}
+ #yearIntro{padding-block:12px}
+ #yearIntro h2{margin-top:4px}
+ .lifeRow{padding-block:12px}
+ .lifeRow p{margin-top:6px;line-height:1.7}
+ .find{--size:39px}
+ .find strong{font-size:19px}
+ .caption{padding-block:5px}
+ #timeDock{padding-block:8px}
+ .facePin{--size:46px}
+ .bioHead{--size:56px}
+ #poets button{height:31px}
+}
+@media(max-width:1060px){
+ #eraBar{flex-wrap:wrap}
+ #contemporaries{order:2;flex-basis:100%}
+ #yearCity{margin-left:auto}
+ #moments{flex-wrap:wrap}
+ .modes{margin-left:0}
+ .modes button{padding:6px}
+ #poets button .portrait{display:none}
+ #timeDock{padding-inline:14px}
+}
+@media(max-width:900px){
+ header,#timeDock{flex-wrap:wrap;height:auto;padding-block:10px}
+ #timeDock{position:sticky;bottom:0}
+ #timeRail{order:2;flex-basis:100%;margin:0 16px}
+ .timing{display:flex;margin-left:auto}
+ #contemporaries{grid-template-columns:repeat(4,1fr)}
+ #living{min-height:240px;max-height:55vh;flex-basis:auto}
+ #scaleMarks b{font-size:12px}
+}
