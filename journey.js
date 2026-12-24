@@ -72,14 +72,14 @@ function journeyCurve(a,b,t){
 }
 function drawTrail(trip,progress){
  const {events}=trip;
- const pts=events.map(r=>screen(point(r[4],r[5])));
+ const pts=events.map(r=>screen(mapPoint(r)));
  let tip=pts[0],lines='',labels='';
  const visited=new Set(),limit=Math.floor(progress);
  for(let i=1;i<=Math.ceil(progress);i++){
   const a=pts[i-1],b=pts[i],r=events[i],prev=events[i-1];
   const part=Math.min(1,progress-i+1);
+  if(a.x===b.x&&a.y===b.y){tip=b;continue}
   tip=journeyCurve(a,b,part);
-  if(a.x===b.x&&a.y===b.y)continue;
   const uncertain=r[7]||prev[7]||r[0]>prev[1]+1;
   const dash=uncertain?' stroke-dasharray="5 4"':'';
   lines+=`<path class="underTrail" d="${tip.d}"/><path class="trail" d="${tip.d}"${dash}/>`
@@ -89,8 +89,9 @@ function drawTrail(trip,progress){
   const reserved=base.concat(cityBounds);
   if(cursor)reserved.push([cursor.cx-67,cursor.cy-54,cursor.cx+67,cursor.cy+54]);
   for(let i=limit;i>=0;i--){
-  const {x,y}=pts[i],name=events[i][2],key=x+','+y;
-  if(visited.has(key)||hubs.some(c=>c.city===events[i][3]&&Math.hypot(c.x-x,c.y-y)<12))continue;
+  const {x,y}=pts[i],area=mapArea(events[i]).city,key=x+','+y;
+  const name=mapAreas.has(area)?area:events[i][2];
+  if(visited.has(key)||hubs.some(c=>c.city===area))continue;
   visited.add(key);
   if(Math.hypot(tip.x-x,tip.y-y)<21)continue;
   const w=name.length*15+8;

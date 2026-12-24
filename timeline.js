@@ -186,11 +186,11 @@ function makeChronicle(){
   if(trip){
    const i=Number(q.get('stop'))-1;
    const y=Number.parseInt(q.get('year'),10)||trip.events[i]?.[0]||trip.birth;
-   $('#captionText').textContent='按生平记录连线，仅示行迹先后。虚线表示间隔缺年或时间、地点存疑。画像为艺术想象。';
+   $('#captionText').textContent='邻近地点合并显示，连线仅示行迹先后。虚线表示间隔缺年或时间、地点存疑。画像为艺术想象。';
    moveTo(y,trip.name,true,i);
    if(autoplay===trip.name){autoplay='';resume()}
   }else{
-   $('#captionText').textContent='每年选一处代表地点。行踪未详时保留上次记录，年龄按年差估算。画像为艺术想象。';
+   $('#captionText').textContent='每年一处，邻近地点合并显示。行踪未详时保留上次记录，年龄按年差估算。画像为艺术想象。';
    panel=q.has('focus')||q.get('panel')==='people'?'people':'story';
    const start=Number.parseInt(q.get('year'),10)||744;
    const topic=q.get('series');
@@ -227,8 +227,7 @@ function makeChronicle(){
   if(!row){gotoYear(life(name).birth,name);return}
   focus=name;
   if(row.main||row.last){
-   const [,,,,lon,lat]=row.main||row.last;
-   const pos=screen(point(lon,lat));
+   const pos=screen(mapPoint(row.main||row.last));
    if(pos.x<85||pos.y<68||pos.x>width-85||pos.y>height-76){ox+=width/2-pos.x;oy+=height/2-pos.y}
   }
   renderPanel();drawRoster();draw();retain()
@@ -323,8 +322,8 @@ function makeChronicle(){
   if(trip){
    const i=trip.i+direction;
    if(i<0||i>trip.last)return;
-   const a=trip.events[trip.i],b=trip.events[i];
-   const distance=Math.hypot(a[4]-b[4],a[5]-b[5]);
+   const a=mapArea(trip.events[trip.i]),b=mapArea(trip.events[i]);
+   const distance=Math.hypot(a.lon-b.lon,a.lat-b.lat);
    const ms=distance===0?240:Math.min(1660,1020+distance*75);
    seek(i,playing?ms/Number(rate.value):ms);
    return
@@ -393,6 +392,30 @@ const mapHubs=[
  ['南京','金陵','江宁',118.78,32.05],
  ['杭州','杭州','杭州',120.15,30.25]
 ];
+// Display only. The roster, historical notes and work links keep the exact stop.
+// Use fixed centres so zooming or another poet arriving cannot split a region.
+const mapAreas=new Map(mapHubs.map(([city,,,lon,lat])=>[city,{city,lon,lat}]));
+for(const [city,lon,lat] of [
+ ['江油',104.7,31.8],['襄阳',112.14,32.04],['九江',116,29.71],
+ ['济宁',116.78,35.55],['渭南',109.57,34.68],['上饶',117.97,28.45],
+ ['青州',118.48,36.68],['兴化',119.85,32.91],['济南',117.12,36.68]
+])mapAreas.set(city,{city,lon,lat});
+for(const [centre,...nearby] of [
+ ['西安','咸阳','蓝田'],['成都','崇州'],['上饶','铅山'],
+ ['青州','昌乐'],['兴化','东台'],['济南','济南章丘']
+]){
+ for(const city of nearby)mapAreas.set(city,mapAreas.get(centre))
+}
+// Nearby variants of the same town share a centre, but widely separated
+// sites in the same modern prefecture can still have distinct stops.
+function mapArea([,,,city,lon,lat]){
+ return mapAreas.get(city)||{city,lon,lat}
+}
+function mapPoint(event){
+ const {lon,lat}=mapArea(event);
+ return point(lon,lat)
+}
+
 const overlaps=([l,t,r,b],[x,y,u,v])=>l<u&&r>x&&b>y&&t<v;
 
 // A visible town owns a label and a single anchor. Keep core labels fixed
@@ -490,16 +513,16 @@ function settleResidents(dots,boxes,last){
 }
 
 function layoutYearPins(records,year,trip,previous){
- const towns=new Map(),chapter=trip?null:chapters[year];
+ const chapter=trip?null:chapters[year];
  const dots=records.map(row=>{
-  const [,,place,cityName,lon,lat,,approx]=row.main||row.last;
-  const key=cityName+'/'+place;
-  if(!towns.has(key))towns.set(key,screen(point(lon,lat)));
-  const {x,y}=towns.get(key);
-  return {...row,x,y,place,cityName,approx,unknown:!row.main,outside:x<0||y<0||x>=width||y>=height}
+  const stop=row.main||row.last;
+  const [,,place,cityName,,,,approx]=stop;
+  const {city:area,lon,lat}=mapArea(stop);
+  const {x,y}=screen(point(lon,lat));
+  return {...row,x,y,place,cityName,area,approx,unknown:!row.main,outside:x<0||y<0||x>=width||y>=height}
  });
  const boxes=[[0,0,205,116],[width-75,0,width,93],[width-74,height-162,width,height],[0,height-65,Math.min(width*.75,335),height]];
- const past=trip?trip.events.slice(0,trip.i).map(r=>screen(point(r[4],r[5]))):[];
+ const past=trip?trip.events.slice(0,trip.i).map(r=>screen(mapPoint(r))):[];
  const southernNames=year>=1129?{'南京':'建康','杭州':'临安'}:{};
  const hubs=mapHubs.map(([city,tang,song,lon,lat])=>({city,name:southernNames[city]||(year<989?tang:song),...screen(point(lon,lat))}))
   .filter(p=>p.x>=0&&p.x<width&&p.y>=0&&p.y<height);
@@ -522,14 +545,15 @@ function layoutYearPins(records,year,trip,previous){
   if(prev&&prev.x===pin.x&&prev.y===pin.y)reserveResident(pin,prev.cx,prev.cy,boxes)
  }
  for(const pin of dots){
-  const {x,y,place,cityName,unknown,outside}=pin;
+  const {x,y,area,unknown,outside}=pin;
   if(outside||unknown)continue;
-  const hub=hubs.find(c=>c.city===cityName&&Math.hypot(x-c.x,y-c.y)<12);
+  const hub=hubs.find(c=>c.city===area);
   if(hub){pin.anchor=hub.label;continue}
-  const key=cityName+'/'+place;
+  const key=area+'/'+x+'/'+y;
   if(!locals.has(key)){
-   const prior=previous?.find(p=>p.x===x&&p.y===y&&p.place===place)?.anchor;
-   const featured=place===chapter?.site;
+   const featured=chapter&&dots.some(d=>d.area===area&&d.place===chapter.site&&!d.unknown);
+   const place=featured?chapter.site:mapAreas.has(area)?area:pin.place;
+   const prior=previous?.find(p=>p.x===x&&p.y===y&&p.area===area)?.anchor;
    const label=townLabel(pin,place.length*(featured?15:14)+8,boxes,'right',prior);
    locals.set(key,label);
    if(!featured)regions+=`<span class="localName" style="left:${label.l}px;top:${label.t}px">${e(place)}</span>`

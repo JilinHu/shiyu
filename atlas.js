@@ -139,7 +139,7 @@ function fit(){
  minZoom=Math.max(width/W,height/H);
  if(chronicle.active){
   if(chronicle.journey){
-   const pts=chronicle.journey.events.map(r=>point(r[4],r[5]));
+   const pts=chronicle.journey.events.map(mapPoint);
    for(const hub of mapHubs)pts.push(point(hub[3],hub[4]));
    const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
    const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
