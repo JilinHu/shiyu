@@ -182,23 +182,3 @@ function storyLocation(year,dots,hubs){
  const pt=c.at?screen(point(...c.at)):hubs.find(h=>h.name===c.site)||dots.find(d=>!d.unknown&&d.place===c.site);
  if(pt&&pt.x>0&&pt.y>0&&pt.x<width&&pt.y<height)return {x:pt.x,y:pt.y,c}
 }
-function siteMarker(site,boxes,ink){
- if(!site)return '';
- const {x,y,c}=site;
- const text=c.at?c.site+' · '+c.kind:c.kind,w=text.length*14+18;
- let label='';
- for(const [dx,dy] of [[-w/2,-41],[-w/2,16],[16,-12],[-w-16,-12],[12,15],[-w-12,15],[12,-39],[-w-12,-39]]){
-  const l=x+dx,t=y+dy,rect=[l-2,t-2,l+w+2,t+26];
-  if(l<3||t<3||l+w>width-3||t+26>height||boxes.some(b=>overlaps(b,rect))||ink.some(b=>overlaps(b,rect)))continue;
-  boxes.push(rect);
-  label=`<span style="left:${dx+12}px;top:${dy+12}px;width:${w}px">${text}</span>`;break
- }
- return `<button data-panel="story" aria-label="读故事 · ${c.title}" title="${c.site} · ${c.title}" style="left:${x}px;top:${y}px">${label}</button>`
-}
-function storyThread(c,dots){
- if(!c?.pair)return '';
- const [a,b]=c.pair.map(name=>dots.find(p=>p.name===name&&!p.unknown));
- if(!a||!b)return '';
- const d=c.apart?journeyCurve(a,b,1).d:`M${a.cx} ${a.cy} L${a.x} ${a.y} L${b.x} ${b.y} L${b.cx} ${b.cy}`;
- return `<g fill="none" stroke-linecap="round" opacity="${Math.min(a.alpha,b.alpha)}"><path d="${d}" stroke="#fdf0c5" stroke-width="4"/><path d="${d}" stroke="#a64328" stroke-width="2.3" ${c.apart?'stroke-dasharray="5 6"':''}/></g>`
-}

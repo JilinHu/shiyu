@@ -379,46 +379,110 @@ function makeChronicle(){
  return {get active(){return active},get journey(){return trip},get previousView(){return previousView},life,biography,handle,route,plot:()=>motion.plot(inView,focus,yr,trip),pause}
 }
 
-// Place permanent landmarks before variable labels. They have no dependency
-// on the current roster, so a year change cannot push a city out of the way.
 const mapHubs=[
- // modern name, Tang/Song labels, lon, lat, preferred label position
- ['西安','长安','长安',108.94,34.26,'left'],
- ['洛阳','洛阳','洛阳',112.46,34.62,'down'],
- ['开封','汴州','汴京',114.33,34.8,'right'],
- ['成都','成都','成都',104.07,30.66,'left'],
- ['武汉','江夏','江夏',114.3,30.54,'down'],
- ['扬州','扬州','扬州',119.42,32.4,'right'],
- ['南京','金陵','江宁',118.78,32.05,'left'],
- ['杭州','杭州','杭州',120.15,30.25,'right']
+ // modern name, Tang/Song labels, lon, lat
+ ['西安','长安','长安',108.94,34.26],
+ ['洛阳','洛阳','洛阳',112.46,34.62],
+ ['开封','汴州','汴京',114.33,34.8],
+ ['成都','成都','成都',104.07,30.66],
+ ['武汉','江夏','江夏',114.3,30.54],
+ ['扬州','扬州','扬州',119.42,32.4],
+ ['南京','金陵','江宁',118.78,32.05],
+ ['杭州','杭州','杭州',120.15,30.25]
 ];
 const overlaps=([l,t,r,b],[x,y,u,v])=>l<u&&r>x&&b>y&&t<v;
-function fixedCities(year){
- const boxes=[[0,0,205,116],[width-75,0,width,93],[width-74,height-162,width,height],[0,height-65,Math.min(width*.75,335),height]];
- const southernNames=year>=1129?{'南京':'建康','杭州':'临安'}:{};
- const hubs=mapHubs.map(([city,tang,song,lon,lat,side])=>({city,name:southernNames[city]||(year<989?tang:song),side,...screen(point(lon,lat))}))
-  .filter(p=>p.x>=0&&p.x<width&&p.y>=0&&p.y<height);
- const spots=hubs.map(({x,y})=>[x-5,y-5,x+5,y+5]);
- const positions={left:[-47,-11],right:[8,-11],up:[-19,-31],down:[-19,9],nw:[-43,-29],ne:[6,-29],sw:[-43,7],se:[6,7]};
- let html='';
- for(const {x,y,city,name,side} of hubs){
-  let best;
-  for(const dir of new Set([side,...Object.keys(positions)])){
-   const [dx,dy]=positions[dir],l=clamp(x+dx,3,width-43),t=clamp(y+dy,3,height-25);
-   const rect=[l-2,t-1,l+41,t+23];
-   const loss=boxes.filter(b=>overlaps(b,rect)).length*100+spots.filter(b=>overlaps(b,rect)).length*10;
-   if(!best||best.loss>loss)best={l,t,rect,loss};
-   if(!loss)break
-  }
-  boxes.push(best.rect);
-  const desc=name+(name===city?'':'（今'+city+'）')+' · 按地点读诗';
-  html+=`<i class="hubDot" style="left:${x}px;top:${y}px"></i><button data-city="${city}" class="hub" style="left:${best.l}px;top:${best.t}px" title="${desc}" aria-label="${desc}"><span class="coreCity">${name}</span></button>`
+
+// Pack residents of one town as a single row. The portrait is the location
+// marker. Hold a stationary group in its previous slot when neighbours move.
+function placeResidents(dots,boxes,previous,trip,hubs){
+ const groups=new Map();
+ for(const pin of dots){
+  const key=pin.cityName+'/'+pin.place;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(pin)
  }
- boxes.push(...spots);
- return {html,boxes,hubs}
+ const last=new Map((previous||[]).map(p=>[p.name,p]));
+ const rows=Array.from(groups.values(),members=>{
+  const {x,y}=members[0];
+  const hub=hubs.find(h=>h.city===members[0].cityName&&Math.hypot(h.x-x,h.y-y)<12);
+  const approach=p=>last.get(p.name)?.cx??x;
+  members.sort((a,b)=>approach(a)-approach(b)||a.birth-b.birth||painted.indexOf(a.name)-painted.indexOf(b.name));
+  const stays=members.every(p=>{
+   const prev=last.get(p.name);
+   return prev?.x===p.x&&prev.y===p.y&&prev.groupSize===members.length
+  });
+  return {x,y,members,stays,hub}
+ });
+ rows.sort((a,b)=>Number(b.stays)-Number(a.stays)||b.members.length-a.members.length||a.members[0].birth-b.members[0].birth);
+ for(const {x,y,members,stays,hub} of rows){
+  const half=32*members.length;
+  let best;
+  function tryRow(cx,cy){
+   if(!trip){
+    cx=Math.round(clamp(cx,half+3,width-half-3));
+    cy=Math.round(clamp(cy,41,height-41))
+   }
+   const rect=[cx-half,cy-38,cx+half,cy+38];
+   const cost=boxes.some(b=>overlaps(rect,b))?10000:0;
+   const loss=Math.hypot(cx-x,cy-y-9)+cost;
+   if(!best||loss<best.loss)best={cx,cy,rect,loss};
+  }
+  if(stays){
+   const prev=last.get(members[0].name);
+   tryRow(prev.cx+half-32,prev.cy)
+  }
+  if(!best||best.loss>=10000){
+   if(hub&&!trip){
+    tryRow(hub.l+19,hub.t-42);
+    if(best.loss>=10000)tryRow(hub.l+19,hub.t+64)
+   }
+   if(!best||best.loss>=10000)tryRow(x,y+9);
+   if(!trip&&best.loss>=10000){
+    // Only the arriving group needs to look for an unoccupied position.
+    for(let ring=1;ring<=22&&best.loss>=10000;ring++){
+     for(let j=0;j<24;j++){
+      const a=j*Math.PI/12;
+      tryRow(x+Math.sin(a)*ring*8,y+9-Math.cos(a)*ring*8)
+     }
+    }
+   }
+  }
+  members.forEach((pin,i)=>{
+   pin.cx=best.cx-half+32+i*64;pin.cy=best.cy;
+   pin.groupSize=members.length;pin.groupX=best.cx
+  });
+  boxes.push(best.rect)
+ }
 }
-function layoutYearPins(records,year,trip){
- const towns=new Map(),core=fixedCities(year);
+
+function placeName(x,y,w,boxes,required,resident){
+ let best;
+ const consider=(l,t)=>{
+  l=Math.round(clamp(l,3,width-w-3));t=Math.round(clamp(t,3,height-25));
+  const rect=[l-2,t-2,l+w+2,t+24];
+  const loss=boxes.filter(b=>overlaps(b,rect)).length*10000+Math.hypot(l+w/2-x,t+11-y);
+  if(!best||loss<best.loss)best={l,t,rect,loss}
+ };
+ if(resident){
+  const {groupX,cy,groupSize}=resident;
+  const half=32*groupSize;
+  for(const [l,t] of [[groupX-w/2,cy+41],[groupX-w/2,cy-63],[groupX+half+3,cy-20],[groupX-half-w-3,cy-20]]){
+   consider(l,t)
+  }
+  if(!required&&best.loss>=10000)return
+ }else consider(x-w/2,y-11);
+ for(let ring=1;best.loss>=10000&&ring<=(required?12:6);ring++){
+  for(let i=0;i<16;i++){
+   const a=i*Math.PI/8;
+   consider(x-w/2+Math.sin(a)*ring*10,y-11+Math.cos(a)*ring*10)
+  }
+ }
+ if(best.loss>=10000&&!required)return;
+ boxes.push(best.rect);
+ return best
+}
+function layoutYearPins(records,year,trip,previous){
+ const towns=new Map(),chapter=trip?null:chapters[year];
  const dots=records.map(row=>{
   const [,,place,cityName,lon,lat,,approx]=row.main||row.last;
   const key=cityName+'/'+place;
@@ -426,66 +490,40 @@ function layoutYearPins(records,year,trip){
   const {x,y}=towns.get(key);
   return {...row,x,y,place,cityName,approx,unknown:!row.main,outside:x<0||y<0||x>=width||y>=height}
  });
- // An uncertain year retains the last attested location, but never gets a
- // current-year location claim. Keep even offscreen points for interpolation.
- const boxes=core.boxes.slice(),past=trip?trip.events.slice(0,trip.i).map(r=>screen(point(r[4],r[5]))):[];
- const chapter=trip?null:chapters[year];
- const site=chapter&&storyLocation(year,dots,core.hubs);
- if(site)boxes.push([site.x-8,site.y-8,site.x+8,site.y+8]);
- const hh=height<460?42:46,hw=35;
+ const boxes=[[0,0,205,116],[width-75,0,width,93],[width-74,height-162,width,height],[0,height-65,Math.min(width*.75,335),height]];
+ const past=trip?trip.events.slice(0,trip.i).map(r=>screen(point(r[4],r[5]))):[];
+ const southernNames=year>=1129?{'南京':'建康','杭州':'临安'}:{};
+ const hubs=mapHubs.map(([city,tang,song,lon,lat])=>({city,name:southernNames[city]||(year<989?tang:song),...screen(point(lon,lat))}))
+  .filter(p=>p.x>=0&&p.x<width&&p.y>=0&&p.y<height);
+ // Core labels stay fixed in the era view. In solo playback the portrait
+ // follows the route exactly, so city names yield to it instead.
+ if(trip)placeResidents(dots,boxes,previous,trip,hubs);
+ let html='',regions='',badge='';
+ const site=chapter&&storyLocation(year,dots,hubs);
+ for(const hub of hubs){
+  const {x,y,city,name}=hub;
+  const shift=city==='南京'?-20:city==='扬州'?20:city==='开封'?9:0;
+  const {l,t}=placeName(x+shift,y,39,boxes,true);
+  hub.l=l;hub.t=t;
+  const desc=name+(name===city?'':'（今'+city+'）')+' · 按地点读诗';
+  html+=`<button data-city="${city}" class="hub${name===chapter?.site?' featured':''}" style="left:${l}px;top:${t}px" title="${desc}" aria-label="${desc}"><span class="coreCity">${name}</span></button>`
+ }
+ const core={html,hubs};
+ if(!trip)placeResidents(dots,boxes,previous,trip,hubs);
+ if(site&&!hubs.some(h=>h.name===chapter.site)){
+  const resident=dots.find(p=>p.place===chapter.site&&!p.unknown);
+  const {l,t}=placeName(site.x,site.y,chapter.site.length*15+8,boxes,true,resident);
+  badge=`<button data-panel="story" class="localName featured" aria-label="读故事 · ${chapter.title}" style="left:${l}px;top:${t}px">${chapter.site}</button>`
+ }
+ const stops=new Set([chapter?.site]);
  for(const pin of dots){
-  const x=clamp(pin.x,0,width),y=clamp(pin.y,0,height);
-  let best;
-  for(let ring=0;ring<11;ring++){
-   const radius=64+ring*25;
-   for(let j=0;j<24;j++){
-    const angle=(j/24)*Math.PI*2;
-    const cx=Math.round(clamp(x+Math.sin(angle)*radius,hw+6,width-hw-6));
-    const cy=Math.round(clamp(y-Math.cos(angle)*radius,hh+6,height-hh-6));
-    const rect=[cx-hw-3,cy-hh-3,cx+hw+3,cy+hh+3];
-    const overlap=boxes.filter(b=>overlaps(rect,b)).length;
-    const covered=dots.filter(p=>overlaps(rect,[p.x-6,p.y-6,p.x+6,p.y+6])).length;
-    const nearby=past.filter(p=>overlaps(rect,[p.x-7,p.y-7,p.x+7,p.y+7])).length;
-    const dist=Math.hypot(cx-x,cy-y);
-    const score=overlap*100000+covered*2000+nearby*100+dist+Math.abs(cx-x)*.1+(cy>y?5:0);
-    if(!best||score<best.score)best={cx,cy,rect,score}
-   }
-   if(best.score<radius+24)break
-  }
-  boxes.push(best.rect);pin.cx=best.cx;pin.cy=best.cy;
+  const {x,y,place,cityName,unknown,outside}=pin;
+  if(outside||unknown||stops.has(place)||hubs.some(c=>c.city===cityName&&Math.hypot(x-c.x,y-c.y)<12))continue;
+  const pos=placeName(x,y,place.length*14+8,boxes,false,pin);
+  if(!pos)continue;
+  stops.add(place);
+  regions+=`<span class="localName" style="left:${pos.l}px;top:${pos.t}px">${e(place)}</span>`
  }
- // Reserve the ink line too, so local place names stay legible at small scales.
- const ink=[];
- if(chapter){
-  for(const pin of dots){
-   for(let k=1;k<10;k++){
-    const x=pin.x+(pin.cx-pin.x)*k/10,y=pin.y+(pin.cy-pin.y)*k/10;
-    ink.push([x-2,y-2,x+2,y+2])
-   }
-  }
-  if(chapter.apart){
-   const [a,b]=chapter.pair.map(n=>dots.find(p=>p.name===n));
-   if(a&&b)for(let k=1;k<32;k++){
-    const {x,y}=journeyCurve(a,b,k/32);
-    ink.push([x-3,y-3,x+3,y+3])
-   }
-  }
- }
- let regions='';
- const stops=new Set();
- for(const {x,y,place,cityName,unknown,outside} of dots){
-  if(outside||unknown||stops.has(place)||core.hubs.some(c=>c.city===cityName&&Math.hypot(x-c.x,y-c.y)<12))continue;
-  const w=place.length*14+8;
-  for(const [dx,dy] of [[9,-11],[-w-9,-11],[-w/2,9],[-w/2,-31],[6,6],[-w-6,6],[6,-28],[-w-6,-28]]){
-   const l=Math.round(x+dx),t=Math.round(y+dy),rect=[l-1,t-1,l+w+1,t+23];
-   if(l<3||t<2||l+w>width-3||t+22>height-2||boxes.some(b=>overlaps(b,rect)))continue;
-   if(ink.some(b=>overlaps(b,rect)))continue;
-   if(dots.some(p=>overlaps(rect,[p.x-4,p.y-4,p.x+4,p.y+4])))continue;
-   stops.add(place);boxes.push(rect);
-   regions+=`<span class="localName" style="left:${l}px;top:${t}px">${e(place)}</span>`;break
-  }
- }
- const badge=siteMarker(site,boxes,ink);
  const cityBounds=boxes.slice();
  for(const [name,lon,lat,water] of provinces){
   const {x,y}=screen(point(lon,lat)),rect=[x-46,y-18,x+46,y+18];
@@ -495,7 +533,7 @@ function layoutYearPins(records,year,trip){
  }
  const hint=$('#hint');
  if(dots.some(p=>p.outside))hint.textContent='点击重置，可查看全图';
- else if(chapter?.pair)hint.textContent=chapter.apart?'朱色虚线表示两地往来':'朱线相连 · '+chapter.pair.join('与');
+ else if(chapter?.pair)hint.textContent=chapter.pair.join('与')+' · '+chapter.kind;
  else if(dots.some(p=>p.unknown))hint.textContent='问号表示上次有记录的地点';
  else if(trip)hint.textContent=trip.i<2?'按生平记录逐站播放':'点击沿途地名回看';
  else hint.textContent=dots.length?'虚圈表示时间或地点存疑':'本年没有收录在世的诗人';

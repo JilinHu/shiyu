@@ -73,7 +73,7 @@ function journeyCurve(a,b,t){
 function drawTrail(trip,progress){
  const {events}=trip;
  const pts=events.map(r=>screen(point(r[4],r[5])));
- let tip=pts[0],lines='',dots='',labels='';
+ let tip=pts[0],lines='',labels='';
  const visited=new Set(),limit=Math.floor(progress);
  for(let i=1;i<=Math.ceil(progress);i++){
   const a=pts[i-1],b=pts[i],r=events[i],prev=events[i-1];
@@ -85,10 +85,6 @@ function drawTrail(trip,progress){
   lines+=`<path class="underTrail" d="${tip.d}"/><path class="trail" d="${tip.d}"${dash}/>`
  }
  const base=[[0,0,190,95],[width-82,0,width,105],[0,height-77,355,height],[width-85,height-172,width,height]];
- for(let i=0;i<=limit;i++){
-  const {x,y}=pts[i];
-  dots+=`<circle class="pastDot" cx="${x}" cy="${y}" r="3.5"/>`;
- }
  function pastNames(cursor,hubs,cityBounds){
   const reserved=base.concat(cityBounds);
   if(cursor)reserved.push([cursor.cx-67,cursor.cy-54,cursor.cx+67,cursor.cy+54]);
@@ -110,7 +106,7 @@ function drawTrail(trip,progress){
  }
   return labels
  }
- return {tip,svg:lines+dots,pastNames}
+ return {tip,svg:lines,pastNames}
 }
 
 // Use the poet as the key. Keep the same portrait and name node for the
@@ -157,7 +153,7 @@ function planOffsets(start,end){
    return {cx:a.cx+(b.cx-a.cx)*t+w*bendX,cy:a.cy+(b.cy-a.cy)*t+w*bendY,w}
   });
   let best,lowest=Infinity;
-  for(const radius of [0,14,26,40,55,72,90,110,132,158,190,225,265]){
+  for(const radius of [0,12,24,36,48,60,72,84,96,112,128,144,160,180]){
    if((!paths.length&&radius)||radius>lowest)break;
    for(let j=0;j<(radius?24:1);j++){
     const dx=radius*Math.cos(j*Math.PI/12),dy=radius*Math.sin(j*Math.PI/12);
@@ -165,10 +161,10 @@ function planOffsets(start,end){
     const track=[];
     for(let k=0;k<samples;k++){
      const q=base[k];
-     const cx=clamp(q.cx+dx*q.w,41,width-41),cy=clamp(q.cy+dy*q.w,52,height-52);
+     const cx=clamp(q.cx+dx*q.w,35,width-35),cy=clamp(q.cy+dy*q.w,41,height-41);
      track.push({cx,cy});
      for(const path of paths){
-      const ox=69-Math.abs(cx-path[k].cx),oy=89-Math.abs(cy-path[k].cy);
+      const ox=62-Math.abs(cx-path[k].cx),oy=74-Math.abs(cy-path[k].cy);
       if(ox>0&&oy>0)penalty+=Math.min(ox,oy)*6
      }
      if(penalty>=lowest)break
@@ -186,13 +182,13 @@ function planOffsets(start,end){
 // Fine adjustment for close passes, continuous on both axes. Limit the
 // correction near a coincident point so it never flips sides in a frame.
 function spacePinLabels(pins){
- for(let pass=0;pass<4;pass++)for(let i=0;i<pins.length;i++)for(let j=0;j<i;j++){
+ for(let pass=0;pass<2;pass++)for(let i=0;i<pins.length;i++)for(let j=0;j<i;j++){
   const a=pins[i],b=pins[j],dx=a.cx-b.cx,dy=a.cy-b.cy;
-  const d=Math.max(Math.abs(dx)/66,Math.abs(dy)/88);
+  const d=Math.max(Math.abs(dx)/60,Math.abs(dy)/72);
   if(d>=1)continue;
   const r=(1-d)*Math.min(1,4*a.alpha,4*b.alpha)/(2*Math.max(d,.45));
-  a.cx=clamp(a.cx+r*dx,41,width-41);a.cy=clamp(a.cy+r*dy,52,height-52);
-  b.cx=clamp(b.cx-r*dx,41,width-41);b.cy=clamp(b.cy-r*dy,52,height-52)
+  a.cx=clamp(a.cx+r*dx,35,width-35);a.cy=clamp(a.cy+r*dy,41,height-41);
+  b.cx=clamp(b.cx-r*dx,35,width-35);b.cy=clamp(b.cy-r*dy,41,height-41)
  }
 }
 
@@ -214,7 +210,7 @@ function makeMapMotion(){
  }
  function prepare(ms){requested=ms}
  function plot(records,focus,year,trip){
-  const layout=layoutYearPins(records,year,trip);
+  const layout=layoutYearPins(records,year,trip,target?.dots);
   if(cityMarkup!==layout.core.html)citiesLayer.innerHTML=cityMarkup=layout.core.html;
   if(regionMarkup!==layout.regions)regionsLayer.innerHTML=regionMarkup=layout.regions;
   if(target?.badge!==layout.badge)$('#storySite').innerHTML=layout.badge;
@@ -271,7 +267,6 @@ function makeMapMotion(){
   const trail=trip?drawTrail(trip,progress):null;
   const start=new Map(from.dots.map(p=>[p.name,project(p,from.view)]));
   const now=[];
-  let leaders='',points='';
   for(const dst of target.dots){
    const a=start.get(dst.name);
    start.delete(dst.name);
@@ -285,8 +280,8 @@ function makeMapMotion(){
    const pos=trail?.tip||journeyCurve(a,dst,t);
    const offsetX=mix(a.cx-a.x,dst.cx-dst.x,t),offsetY=mix(a.cy-a.y,dst.cy-dst.y,t);
    const plan=offsets?.get(dst.name),w=4*t*(1-t);
-   const cx=clamp(pos.x+offsetX+(plan?.dx||0)*w,41,width-41);
-   const cy=clamp(pos.y+offsetY+(plan?.dy||0)*w,52,height-52);
+   const cx=trail?pos.x:clamp(pos.x+offsetX+(plan?.dx||0)*w,35,width-35);
+   const cy=trail?pos.y+9:clamp(pos.y+offsetY+(plan?.dy||0)*w,41,height-41);
    const moving=(Math.hypot(dst.x-a.x,dst.y-a.y)>1||trip&&Math.abs(index-from.index)>1)&&f>0&&f<1;
    const stage=trip?trip.events[from.index>index?Math.floor(progress):Math.ceil(progress)]:null;
    const destination=stage?stage[2]:dst.place;
@@ -299,21 +294,17 @@ function makeMapMotion(){
   live={dots:now,index:progress,year:shownYear,view:{zoom,ox,oy}};
   const pins=[];
   for(const pin of now){
-   const {x,y,cx,cy,place,cityName,approx,unknown,name,moving,alpha,outside}=pin;
-   const pick=focus===name,born=pin.birth===year,red=pick||born||target.chapter?.pair?.includes(name),color=red?'#a53b24':'#225448';
-   const rule=unknown?'stroke-dasharray="1 4"':approx?'stroke-dasharray="3 3"':'';
+   const {cx,cy,place,cityName,approx,unknown,name,moving,alpha,outside}=pin;
+   const pick=focus===name,born=pin.birth===year,red=pick||born||target.chapter?.pair?.includes(name);
    const where=place+(place!==cityName?'（今'+cityName+'）':'');
    const detail=unknown?'行踪待考，上次记录在 '+pin.last[1]+' 年的'+where:
     moving?'往'+pin.destination:where+(approx?'，时间或地点存疑':'');
    const info=name+' · '+detail+(outside?'，位于当前视野外':'');
-   const opacity=alpha===1?'':` opacity="${alpha}"`;
    const cls=['facePin',approx&&'uncertain',unknown&&'unlocated',red&&'red',moving&&'inTransit'].filter(Boolean).join(' ');
    const badge=unknown?'?':born?'生':'';
    pins.push({name,cls,cx,cy,info,pick,alpha,badge});
-   leaders+=`<g${opacity}><path d="M${x} ${y} L${cx} ${cy}" stroke="#f5e9c8" stroke-width="3.4"/><path d="M${x} ${y} L${cx} ${cy}" stroke="${color}" stroke-width="1.6" ${rule}/></g>`;
-   points+=`<g${opacity}>${moving?`<circle cx="${x}" cy="${y}" r="12" fill="${color}" fill-opacity=".22"/>`:''}<circle class="mapPoint" cx="${x}" cy="${y}" r="${moving?6:5}" stroke="${unknown?color:'#fff1cb'}" fill="${unknown?'#fff1cb':color}" stroke-width="2"/></g>`
   }
-  svg.innerHTML=(trail?.svg||'')+leaders+storyThread(target.chapter,now)+points;
+  if(trail||svg.innerHTML)svg.innerHTML=trail?.svg||'';
   paintPoetPins(pins);
   const prior=trail?trail.pastNames(now[0],target.core.hubs,target.cityBounds):'';
   if(visited.innerHTML!==prior)visited.innerHTML=prior

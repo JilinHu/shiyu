@@ -25,11 +25,11 @@ main{grid-template-rows:minmax(0,1fr)}
 #yearDynasty{align-self:center;color:#ffedc5;background:var(--red);text-shadow:none;padding:1px 3px;border:1px solid #ffe9bd;outline:1px solid var(--red);font:21px/1.25 var(--brush);border-radius:3px;margin-right:3px}
 #yearNumber{font:clamp(36px,3.4vw,58px)/1 Georgia,serif;letter-spacing:.01em}
 #yearMark small{font:21px var(--brush)}
-.facePin{--size:54px;--rim:var(--pine);position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:flex;flex-direction:column;align-items:center;white-space:nowrap;z-index:1}
+.facePin{--size:44px;--rim:var(--pine);position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:flex;flex-direction:column;align-items:center;white-space:nowrap;z-index:1}
 .facePin:is(.red,:hover,:focus-visible){--rim:var(--red);z-index:2}
 .facePin .portrait{outline:2px solid var(--rim);outline-offset:2px;box-shadow:0 0 0 3px #fff1c9,0 3px 10px 3px #4832154d}
 .facePin.uncertain .portrait{outline-style:dashed}
-.facePin .plaque{font-size:14px;color:#223e32;background:var(--paper),#fbf0cf;padding:2px 7px;margin-top:5px;border:1px solid var(--rim);border-radius:4px;box-shadow:0 2px 4px #543e1640}
+.facePin .plaque{font-size:14px;color:#223e32;background:var(--paper),#fbf0cf;line-height:18px;padding:0 5px;margin-top:-2px;z-index:1;border:1px solid var(--rim);border-radius:4px;box-shadow:0 2px 4px #543e1640}
 .plaque b{color:var(--rim)}
 .facePin:is(:hover,[aria-pressed=true]) .plaque,.facePin:is(:hover,[aria-pressed=true]) b{color:#fff1d3;background:var(--red)}
 .facePin em{position:absolute;top:-6px;left:calc(50% + 13px);font:17px/1.12 var(--brush);color:#fff0ca;border:1px solid #fff2cd;background:var(--red);padding:1px 3px;border-radius:3px}
@@ -122,7 +122,7 @@ input:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-o
  .find strong{font-size:19px}
  .caption{padding-block:5px}
  #timeDock{padding-block:8px}
- .facePin{--size:46px}
+ .facePin{--size:42px}
  .bioHead{--size:56px}
  #poets button{height:31px}
 }
@@ -185,11 +185,9 @@ body:not(.in-journey) #journeyBar,.in-journey #eraBar{display:none}
 .pastLabel{position:absolute;pointer-events:auto;font-size:14px;line-height:22px;padding:0 4px;white-space:nowrap;text-shadow:0 0 3px #fff0c0;font-weight:600;color:#65331c;background:#faedc3d4;border-radius:3px;box-shadow:0 1px 3px #70532e35}
 .pastLabel:hover{color:var(--red);background:#fff0c6;border-radius:4px}
 .trail,.underTrail{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.underTrail{stroke:#ffefc6;stroke-width:4.6;opacity:.86}
-.trail{stroke:#a13b25;stroke-width:2.25}
-.pastDot{fill:var(--red);stroke:#fff1ce;stroke-width:1.5}
+.underTrail{stroke:#ffefc6;stroke-width:3.7;opacity:.7}
+.trail{stroke:#983f2b;stroke-width:1.8}
 #regions,#mapCities{position:absolute;inset:0;pointer-events:none;user-select:none}
-#mapCities .hubDot{position:absolute;transform:translate(-50%,-50%) rotate(45deg);background:#68411e;box-shadow:0 0 0 1.5px #ffefcb;width:6px;height:6px}
 #mapCities .hub{pointer-events:auto;position:absolute;color:#453621;font-size:16px;line-height:22px;font-weight:600;letter-spacing:.06em;width:39px;height:22px;text-shadow:0 0 2px #fff0cb,0 0 4px #fff0cb,0 0 7px #fff0cb}
 .coreCity{display:block;white-space:nowrap;border-radius:3px;background:#faedca90;box-shadow:0 0 6px 2px #fcebc47a}
 .hub:is(:hover,:focus-visible) .coreCity{color:var(--red);background:#f9ebc9;text-decoration:underline}
@@ -198,8 +196,6 @@ body:not(.in-journey) #journeyBar,.in-journey #eraBar{display:none}
 .facePin.unlocated .portrait{outline-style:dotted}
 .facePin.unlocated em{background:#645439;font:600 15px/19px Georgia,serif;height:21px;width:21px;text-align:center;padding:0;border-radius:50%}
 .facePin.inTransit{z-index:3}
-.facePin.inTransit .portrait{box-shadow:0 0 0 3px #fff0c5,0 4px 14px 4px #3c27185e}
-.facePin.inTransit .plaque,.facePin.inTransit .plaque b{background:var(--rim);color:#ffefca}
 .in-journey .facePin.inTransit{cursor:pointer}
 .in-journey #yearIntro{max-height:65%;overflow-y:auto;scrollbar-width:thin}
 .in-journey #yearIntro p{max-width:39em}
@@ -230,10 +226,9 @@ body:not(.in-journey) #journeyBar,.in-journey #eraBar{display:none}
 body:not(.time-view) #storySite,.in-journey :is(#storySite,#eraStamp,#chapterBar){display:none}
 #eraStamp{position:absolute;top:calc(100% + 8px);left:0;pointer-events:auto;white-space:nowrap;font-size:15px;letter-spacing:.08em;color:#78321e;padding:4px 9px;background:var(--paper),#f8edcfee;border:1px solid #a3543780;border-radius:3px}
 #eraStamp:hover{background:var(--red);color:#fff0cc}
+#storySite button{pointer-events:auto}
+#land .featured{color:#93351e;font-weight:600}
 #storySite{position:absolute;inset:0;pointer-events:none}
-#storySite button{position:absolute;pointer-events:auto;width:24px;height:24px;transform:translate(-50%,-50%);border-radius:50%;box-shadow:inset 0 0 0 2px #993821,0 0 0 2px #fff0caaa,0 0 0 7px #b643241f;background:#c1522529}
-#storySite span{position:absolute;background:#993821;color:#fff1cd;white-space:nowrap;font-size:14px;line-height:24px;border-radius:3px;box-shadow:0 1px 4px #502b184d}
-#storySite button:hover{background:#ae482277}
 #chapterBar{display:flex;flex:none;justify-content:space-between;gap:6px;padding:0 6.4%;border-bottom:1px solid var(--rule);background:#b29b5912}
 #chapterBar button{font-size:15px;letter-spacing:.035em;padding:10px 0 8px;border-bottom:2px solid transparent}
 #chapterBar [aria-pressed=true]{color:var(--red);border-color:currentColor;font-weight:600}
