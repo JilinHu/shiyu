@@ -114,16 +114,17 @@ function drawTrail(trip,progress){
 function paintPoetPins(pins){
  const existing=new Map(Array.from(markers.querySelectorAll('.facePin'),b=>[b.dataset.find,b]));
  let markup='';
- for(const {name,cls,cx,cy,info,pick,alpha,badge} of pins){
+ for(const {name,cls,cx,cy,info,pick,alpha,badge,location} of pins){
   const b=existing.get(name);
   if(!b){
-   markup+=`<button data-find="${name}" class="${cls}" style="left:${cx}px;top:${cy}px${alpha<1?';opacity:'+alpha:''}" title="${e(info)}" aria-label="${e(info)}" aria-pressed="${pick}">${portrait(name)}<span class="plaque"><b>${name}</b></span><em>${badge}</em></button>`;
+   markup+=`<button data-find="${name}" class="${cls}" style="left:${cx}px;top:${cy}px${alpha<1?';opacity:'+alpha:''}" title="${e(info)}" aria-label="${e(info)}" aria-pressed="${pick}" data-where="${e(location)}">${portrait(name)}<span class="plaque"><b>${name}</b></span><em>${badge}</em></button>`;
    continue
   }
   existing.delete(name);
   b.style.left=cx+'px';b.style.top=cy+'px';
   b.style.opacity=alpha<1?String(alpha):'';
   if(b.className!==cls)b.className=cls;
+  if(b.dataset.where!==location)b.dataset.where=location;
   if(b.title!==info){b.title=info;b.setAttribute('aria-label',info)}
   if(b.getAttribute('aria-pressed')!==String(pick))b.setAttribute('aria-pressed',pick);
   const tag=b.querySelector('em');
@@ -134,70 +135,74 @@ function paintPoetPins(pins){
  else if(markup)markers.insertAdjacentHTML('beforeend',markup)
 }
 
-// Plan a continuous offset for each label before a transition. Projecting
-// intersecting labels apart independently per frame would swap them abruptly
-// when the direction of their separation changes. The anchor never detours.
-function planOffsets(start,end){
+// Choose a nearly straight path once, never feed a collision correction
+// back into the next frame. A stationary poet cannot be pushed by a passerby.
+function planMoves(start,end){
  const source=new Map(start.map(p=>[p.name,p]));
- const moving=end.map(b=>{
+ const legs=end.map(b=>{
   const a=source.get(b.name)||b;
-  source.delete(b.name);
-  return {a,b,distance:Math.hypot(b.cx-a.cx,b.cy-a.cy)}
- }).sort((p,q)=>p.distance-q.distance);
- const paths=[],offsets=new Map(),samples=30;
- for(const p of source.values())paths.push(Array(samples).fill(p));
- for(const {a,b,distance} of moving){
-  const mid=journeyCurve(a,b,.5),bendX=mid.x-(a.x+b.x)/2,bendY=mid.y-(a.y+b.y)/2;
-  const base=Array.from({length:samples},(_,k)=>{
-   const t=(k+1)/(samples+1),w=4*t*(1-t);
-   return {cx:a.cx+(b.cx-a.cx)*t+w*bendX,cy:a.cy+(b.cy-a.cy)*t+w*bendY,w}
-  });
-  let best,lowest=Infinity;
-  for(const radius of [0,12,24,36,48,60,72,84,96,112,128,144,160,180]){
-   if((!paths.length&&radius)||radius>lowest)break;
-   for(let j=0;j<(radius?24:1);j++){
-    const dx=radius*Math.cos(j*Math.PI/12),dy=radius*Math.sin(j*Math.PI/12);
-    let penalty=radius;
+  const dx=b.cx-a.cx,dy=b.cy-a.cy;
+  return {a,b,dx,dy,d:Math.hypot(dx,dy)}
+ }).sort((p,q)=>p.d-q.d);
+ const moves=new Map(),tracks=[];
+ for(const {a,b,dx,dy,d} of legs){
+  let best;
+  // A small change in timing can separate two crossings without a wide arc.
+  const limit=Math.min(20,d*.16);
+  for(const bend of d?[0,limit/2,-limit/2,limit,-limit]:[0]){
+   for(const lead of d?[0,-.32,.32]:[0]){
     const track=[];
-    for(let k=0;k<samples;k++){
-     const q=base[k];
-     const cx=clamp(q.cx+dx*q.w,35,width-35),cy=clamp(q.cy+dy*q.w,41,height-41);
-     track.push({cx,cy});
-     for(const path of paths){
-      const ox=62-Math.abs(cx-path[k].cx),oy=74-Math.abs(cy-path[k].cy);
-      if(ox>0&&oy>0)penalty+=Math.min(ox,oy)*6
+    const move={bx:-dy/(d||1)*bend,by:dx/(d||1)*bend,lead};
+    let cost=Math.abs(bend)+Math.abs(lead)*20;
+    for(let k=0;k<19;k++){
+     const p=moveCenter(a,b,move,(k+1)/20);
+     track.push(p);
+     for(const path of tracks){
+      const ox=56-Math.abs(p.cx-path[k].cx),oy=66-Math.abs(p.cy-path[k].cy);
+      if(ox>0&&oy>0)cost+=ox*oy/100
      }
-     if(penalty>=lowest)break
     }
-    if(penalty<lowest){lowest=penalty;best={track,dx,dy}}
+    if(!best||cost<best.cost)best={move,cost,track};
+    if(!cost)break
    }
-   if(lowest<=radius||distance<1)break
+   if(!best.cost)break
   }
-  paths.push(best.track);
-  offsets.set(b.name,{dx:best.dx,dy:best.dy})
+  best.move.distance=d;moves.set(b.name,best.move);tracks.push(best.track)
  }
- return offsets
+ return moves
+}
+function moveCenter(a,b,move,t){
+ const u=t+move.lead*t*(1-t),w=4*u*(1-u);
+ return {cx:clamp(a.cx+(b.cx-a.cx)*u+move.bx*w,35,width-35),
+  cy:clamp(a.cy+(b.cy-a.cy)*u+move.by*w,41,height-41)}
 }
 
-// Fine adjustment for close passes, continuous on both axes. Limit the
-// correction near a coincident point so it never flips sides in a frame.
-function spacePinLabels(pins){
- for(let pass=0;pass<2;pass++)for(let i=0;i<pins.length;i++)for(let j=0;j<i;j++){
-  const a=pins[i],b=pins[j],dx=a.cx-b.cx,dy=a.cy-b.cy;
-  const d=Math.max(Math.abs(dx)/60,Math.abs(dy)/72);
-  if(d>=1)continue;
-  const r=(1-d)*Math.min(1,4*a.alpha,4*b.alpha)/(2*Math.max(d,.45));
-  a.cx=clamp(a.cx+r*dx,35,width-35);a.cy=clamp(a.cy+r*dy,41,height-41);
-  b.cx=clamp(b.cx-r*dx,35,width-35);b.cy=clamp(b.cy-r*dy,41,height-41)
+// A town has a single fixed dot, including when several residents share it.
+// Only draw the short, stationary guide once the portrait has arrived.
+function townGuides(dots,focus){
+ const towns=new Map();
+ let paths='',points='';
+ for(const p of dots){
+  if(!p.anchor||p.outside||p.moving||p.unknown||p.alpha<1)continue;
+  const {x,y}=p.anchor,key=x+','+y;
+  const selected=p.name===focus;
+  const dx=p.cx-x,dy=p.cy-y;
+  const k=Math.min(1,Math.max(0,1-27/(Math.hypot(dx,dy)||1)));
+  const line=`M${x} ${y} L${x+dx*k} ${y+dy*k}`;
+  paths+=`<path class="guideHalo" d="${line}"/><path class="cityGuide${selected?' selected':''}" d="${line}"/>`;
+  towns.set(key,{x,y,selected:selected||towns.get(key)?.selected})
  }
+ for(const {x,y,selected} of towns.values()){
+  points+=`<circle class="cityPoint${selected?' selected':''}" cx="${x}" cy="${y}" r="3.7"/>`
+ }
+ return paths+points
 }
-
 // Retarget from the last frame actually displayed, including while scrubbing.
 // Projection changes reproject the same progress instead of starting a new leg.
 function makeMapMotion(){
  let target,origin,live,frame=0,elapsed=0,span=0,requested=0,previousTime=null,frozen=false;
  const visited=$('#visited'),citiesLayer=$('#mapCities'),regionsLayer=$('#regions');
- let cityMarkup='',regionMarkup='',offsets;
+ let cityMarkup='',regionMarkup='',routeMarkup='',offsets;
  const mix=(a,b,f)=>a+(b-a)*f;
  const project=(p,view)=>{
   const x=(p.x-view.ox)*zoom/view.zoom+ox,y=(p.y-view.oy)*zoom/view.zoom+oy;
@@ -206,11 +211,13 @@ function makeMapMotion(){
  function clear(){
   cancelAnimationFrame(frame);frame=0;span=0;requested=0;previousTime=null;frozen=false;
   live=target=origin=null;visited.innerHTML='';markers.innerHTML='';
-  cityMarkup=citiesLayer.innerHTML='';regionMarkup=regionsLayer.innerHTML=''
+  routeMarkup=svg.innerHTML='';cityMarkup=citiesLayer.innerHTML='';regionMarkup=regionsLayer.innerHTML=''
  }
  function prepare(ms){requested=ms}
  function plot(records,focus,year,trip){
-  const layout=layoutYearPins(records,year,trip,target?.dots);
+  const sameView=target&&target.view.zoom===zoom&&target.view.ox===ox&&target.view.oy===oy;
+  const previous=sameView&&!trip&&!target.trip?target.dots:null;
+  const layout=layoutYearPins(records,year,trip,previous);
   if(cityMarkup!==layout.core.html)citiesLayer.innerHTML=cityMarkup=layout.core.html;
   if(regionMarkup!==layout.regions)regionsLayer.innerHTML=regionMarkup=layout.regions;
   if(target?.badge!==layout.badge)$('#storySite').innerHTML=layout.badge;
@@ -223,10 +230,10 @@ function makeMapMotion(){
    cancelAnimationFrame(frame);frame=0;span=0;frozen=false
   }
   target=goal;requested=0;
-  offsets=span&&!trip?planOffsets(origin.dots.map(p=>project(p,origin.view)),goal.dots):null;
+  offsets=span&&!trip?planMoves(origin.dots.map(p=>project(p,origin.view)),goal.dots):null;
   if(changed&&offsets&&span>=680){
-   const detour=Math.max(0,...Array.from(offsets.values(),p=>Math.hypot(p.dx,p.dy)));
-   span*=1+Math.min(.5,detour/380)
+   const distance=Math.max(0,...Array.from(offsets.values(),p=>p.distance));
+   span*=1+Math.min(.75,Math.max(0,distance-80)/330)
   }
   render();
   if(span&&!frame&&!frozen)frame=requestAnimationFrame(tick)
@@ -277,12 +284,9 @@ function makeMapMotion(){
     const entered=from.year<dst.birth||from.year>dst.death;
     now.push({...dst,alpha:entered?t:1});continue
    }
-   const pos=trail?.tip||journeyCurve(a,dst,t);
-   const offsetX=mix(a.cx-a.x,dst.cx-dst.x,t),offsetY=mix(a.cy-a.y,dst.cy-dst.y,t);
-   const plan=offsets?.get(dst.name),w=4*t*(1-t);
-   const cx=trail?pos.x:clamp(pos.x+offsetX+(plan?.dx||0)*w,35,width-35);
-   const cy=trail?pos.y+9:clamp(pos.y+offsetY+(plan?.dy||0)*w,41,height-41);
-   const moving=(Math.hypot(dst.x-a.x,dst.y-a.y)>1||trip&&Math.abs(index-from.index)>1)&&f>0&&f<1;
+   const pos=trail?.tip||{x:mix(a.x,dst.x,t),y:mix(a.y,dst.y,t)};
+   const {cx,cy}=trail?{cx:pos.x,cy:pos.y+9}:moveCenter(a,dst,offsets.get(dst.name),t);
+   const moving=(Math.hypot(dst.cx-a.cx,dst.cy-a.cy)>.5||Math.hypot(dst.x-a.x,dst.y-a.y)>1||trip&&Math.abs(index-from.index)>1)&&f<1;
    const stage=trip?trip.events[from.index>index?Math.floor(progress):Math.ceil(progress)]:null;
    const destination=stage?stage[2]:dst.place;
    now.push({...dst,x:pos.x,y:pos.y,cx,cy,alpha:1,moving,destination})
@@ -290,7 +294,6 @@ function makeMapMotion(){
   for(const a of start.values()){
    if(span&&(year<a.birth||year>a.death))now.push({...a,alpha:(a.alpha??1)*(1-t)})
   }
-  if(span&&now.length>1)spacePinLabels(now);
   live={dots:now,index:progress,year:shownYear,view:{zoom,ox,oy}};
   const pins=[];
   for(const pin of now){
@@ -302,9 +305,11 @@ function makeMapMotion(){
    const info=name+' · '+detail+(outside?'，位于当前视野外':'');
    const cls=['facePin',approx&&'uncertain',unknown&&'unlocated',red&&'red',moving&&'inTransit'].filter(Boolean).join(' ');
    const badge=unknown?'?':born?'生':'';
-   pins.push({name,cls,cx,cy,info,pick,alpha,badge});
+   const location=unknown?'上次在'+place:moving?'往'+pin.destination:place;
+   pins.push({name,cls,cx,cy,info,pick,alpha,badge,location});
   }
-  if(trail||svg.innerHTML)svg.innerHTML=trail?.svg||'';
+  const ink=trail?.svg??townGuides(now,focus);
+  if(routeMarkup!==ink)svg.innerHTML=routeMarkup=ink;
   paintPoetPins(pins);
   const prior=trail?trail.pastNames(now[0],target.core.hubs,target.cityBounds):'';
   if(visited.innerHTML!==prior)visited.innerHTML=prior

@@ -352,7 +352,10 @@ function makeChronicle(){
     if(ended()){pause();return}
     advance(1,true);loop()
    }
-   timer=setTimeout(step,ended()?Math.max(16,motion.remaining):wait/Number(rate.value)+(trip?motion.remaining:0))
+   // Leave time to read the destination even after a long leg.
+   const duration=wait/Number(rate.value);
+   const delay=trip?duration+motion.remaining:Math.max(duration,motion.remaining+450/Number(rate.value));
+   timer=setTimeout(step,ended()?Math.max(16,motion.remaining):delay)
   };
   updatePlay(true);loop()
  }
@@ -392,95 +395,100 @@ const mapHubs=[
 ];
 const overlaps=([l,t,r,b],[x,y,u,v])=>l<u&&r>x&&b>y&&t<v;
 
-// Pack residents of one town as a single row. The portrait is the location
-// marker. Hold a stationary group in its previous slot when neighbours move.
-function placeResidents(dots,boxes,previous,trip,hubs){
- const groups=new Map();
- for(const pin of dots){
-  const key=pin.cityName+'/'+pin.place;
-  if(!groups.has(key))groups.set(key,[]);
-  groups.get(key).push(pin)
+// A visible town owns a label and a single anchor. Keep core labels fixed
+// even in years when nobody is there. Other towns avoid settled residents.
+function townLabel(p,w,boxes,side,prior){
+ const local=!p.city;
+ const {x,y}=p;
+ let best;
+ const check=(ax,ay,dir)=>{
+  const [dx,dy]={left:[-w-6,-11],right:[6,-11],up:[-w/2,-28],down:[-w/2,6]}[dir];
+  const l=Math.round(ax+dx),t=Math.round(ay+dy);
+  const rect=[Math.min(l-1,ax-5),Math.min(t-1,ay-5),Math.max(l+w+1,ax+5),Math.max(t+23,ay+5)];
+  if(rect[0]<1||rect[1]<1||rect[2]>width-1||rect[3]>height-1)return;
+  const loss=boxes.filter(b=>overlaps(b,rect)).length*10000+Math.hypot(x-ax,y-ay)+(dir===side?0:1)
+   +(local&&(dir==='up'||dir==='down')?14:0);
+  if(!best||loss<best.loss)best={x:ax,y:ay,l,t,rect,dir,loss}
+ };
+ if(prior)check(prior.x,prior.y,prior.dir);
+ if(!best||best.loss>=10000){
+  for(let ring=0;ring<=14;ring++){
+   for(let i=0;i<(ring?16:1);i++){
+    const a=i*Math.PI/8,ax=Math.round(x+ring*8*Math.sin(a)),ay=Math.round(y+ring*8*Math.cos(a));
+    for(const dir of ['left','right','down','up'])check(ax,ay,dir)
+   }
+   if(best&&best.loss<(ring+1)*8)break
+  }
  }
- const last=new Map((previous||[]).map(p=>[p.name,p]));
- const rows=Array.from(groups.values(),members=>{
-  const {x,y}=members[0];
-  const hub=hubs.find(h=>h.city===members[0].cityName&&Math.hypot(h.x-x,h.y-y)<12);
-  const approach=p=>last.get(p.name)?.cx??x;
-  members.sort((a,b)=>approach(a)-approach(b)||a.birth-b.birth||painted.indexOf(a.name)-painted.indexOf(b.name));
-  const stays=members.every(p=>{
-   const prev=last.get(p.name);
-   return prev?.x===p.x&&prev.y===p.y&&prev.groupSize===members.length
-  });
-  return {x,y,members,stays,hub}
- });
- rows.sort((a,b)=>Number(b.stays)-Number(a.stays)||b.members.length-a.members.length||a.members[0].birth-b.members[0].birth);
- for(const {x,y,members,stays,hub} of rows){
-  const half=32*members.length;
+ if(best)boxes.push(best.rect);
+ return best
+}
+
+function reserveResident(p,cx,cy,boxes){
+ p.cx=cx;p.cy=cy;
+ boxes.push([cx-32,cy-38,cx+32,cy+38])
+}
+
+// Freeze each resident independently of arrivals or departures in that city.
+// For a new location favour the old side of the town and a short guide.
+function settleResidents(dots,boxes,last){
+ const arrivals=dots.filter(p=>p.cx===undefined);
+ const near=p=>last.get(p.name);
+ const displacement=p=>near(p)?Math.hypot(near(p).x-p.x,near(p).y-p.y):Infinity;
+ arrivals.sort((a,b)=>Number(a.unknown)-Number(b.unknown)||
+  displacement(a)-displacement(b)||(near(a)?.cx??a.x)-(near(b)?.cx??b.x)||a.birth-b.birth);
+ for(const p of arrivals){
+  const {x,y}=p.anchor||p,prev=near(p);
+  const peers=dots.filter(q=>p!==q&&p.anchor&&q.anchor===p.anchor);
+  const neighbour=peers.find(q=>q.cx!==undefined);
   let best;
-  function tryRow(cx,cy){
-   if(!trip){
-    cx=Math.round(clamp(cx,half+3,width-half-3));
-    cy=Math.round(clamp(cy,41,height-41))
+  const test=(cx,cy)=>{
+   cx=Math.round(clamp(cx,35,width-35));cy=Math.round(clamp(cy,41,height-41));
+   const rect=[cx-32,cy-38,cx+32,cy+38];
+   const conflicts=boxes.filter(b=>overlaps(rect,b)).length;
+   const distance=Math.hypot(cx-x,cy-y);
+   // Penalize long guides as well as exaggerated moves between close towns.
+   let loss=conflicts*10000+distance+Math.max(0,distance-70)*2;
+   if(prev){
+    const travel=Math.hypot(cx-prev.cx,cy-prev.cy);
+    const delta=Math.hypot(p.x-prev.x,p.y-prev.y);
+    loss+=.22*travel+.85*Math.max(0,travel-delta-8);
+    if(travel<5&&delta>5)loss+=30;
+    if(delta<65)loss+=1.2*Math.max(0,travel-delta-15);
    }
-   const rect=[cx-half,cy-38,cx+half,cy+38];
-   const cost=boxes.some(b=>overlaps(rect,b))?10000:0;
-   const loss=Math.hypot(cx-x,cy-y-9)+cost;
-   if(!best||loss<best.loss)best={cx,cy,rect,loss};
-  }
-  if(stays){
-   const prev=last.get(members[0].name);
-   tryRow(prev.cx+half-32,prev.cy)
-  }
-  if(!best||best.loss>=10000){
-   if(hub&&!trip){
-    tryRow(hub.l+19,hub.t-42);
-    if(best.loss>=10000)tryRow(hub.l+19,hub.t+64)
-   }
-   if(!best||best.loss>=10000)tryRow(x,y+9);
-   if(!trip&&best.loss>=10000){
-    // Only the arriving group needs to look for an unoccupied position.
-    for(let ring=1;ring<=22&&best.loss>=10000;ring++){
-     for(let j=0;j<24;j++){
-      const a=j*Math.PI/12;
-      tryRow(x+Math.sin(a)*ring*8,y+9-Math.cos(a)*ring*8)
-     }
+   if(!neighbour&&peers.length&&cx===x-32&&Math.abs(cy-y)===46)loss-=16;
+   if(neighbour&&neighbour.cy===cy&&Math.abs(neighbour.cx-cx)===64)loss-=24;
+   if(!conflicts&&p.anchor){
+    // Keep the guide on the clear side of the city name.
+    const dir=p.anchor.dir,dx=cx-x,dy=cy-y;
+    const along=({left:-dx,right:dx,up:-dy,down:dy})[dir];
+    const across=Math.abs(dir==='left'||dir==='right'?dy:dx);
+    if(along>0&&across<along*2)loss+=52;
+    for(let k=1;k<8;k++){
+     const u=k/8,tx=x+dx*u,ty=y+dy*u;
+     if(boxes.some(b=>b!==p.anchor.rect&&overlaps(b,[tx-1,ty-1,tx+1,ty+1]))){loss+=45;break}
     }
    }
+   if(!best||loss<best.loss)best={cx,cy,loss}
+  };
+  if(neighbour){
+   test(neighbour.cx-64,neighbour.cy);test(neighbour.cx+64,neighbour.cy)
   }
-  members.forEach((pin,i)=>{
-   pin.cx=best.cx-half+32+i*64;pin.cy=best.cy;
-   pin.groupSize=members.length;pin.groupX=best.cx
-  });
-  boxes.push(best.rect)
+  if(peers.length&&!neighbour){
+   for(const dy of [-46,46])test(x-32,y+dy)
+  }
+  if(prev)test(prev.cx+p.x-prev.x,prev.cy+p.y-prev.y);
+  for(let r=p.anchor?38:0;r<=214;r+=6){
+   if(best&&best.loss<r-1)break;
+   for(let i=0;i<24;i++){
+    const a=i*Math.PI/12;
+    test(x+Math.sin(a)*r,y-Math.cos(a)*r)
+   }
+  }
+  reserveResident(p,best.cx,best.cy,boxes)
  }
 }
 
-function placeName(x,y,w,boxes,required,resident){
- let best;
- const consider=(l,t)=>{
-  l=Math.round(clamp(l,3,width-w-3));t=Math.round(clamp(t,3,height-25));
-  const rect=[l-2,t-2,l+w+2,t+24];
-  const loss=boxes.filter(b=>overlaps(b,rect)).length*10000+Math.hypot(l+w/2-x,t+11-y);
-  if(!best||loss<best.loss)best={l,t,rect,loss}
- };
- if(resident){
-  const {groupX,cy,groupSize}=resident;
-  const half=32*groupSize;
-  for(const [l,t] of [[groupX-w/2,cy+41],[groupX-w/2,cy-63],[groupX+half+3,cy-20],[groupX-half-w-3,cy-20]]){
-   consider(l,t)
-  }
-  if(!required&&best.loss>=10000)return
- }else consider(x-w/2,y-11);
- for(let ring=1;best.loss>=10000&&ring<=(required?12:6);ring++){
-  for(let i=0;i<16;i++){
-   const a=i*Math.PI/8;
-   consider(x-w/2+Math.sin(a)*ring*10,y-11+Math.cos(a)*ring*10)
-  }
- }
- if(best.loss>=10000&&!required)return;
- boxes.push(best.rect);
- return best
-}
 function layoutYearPins(records,year,trip,previous){
  const towns=new Map(),chapter=trip?null:chapters[year];
  const dots=records.map(row=>{
@@ -495,35 +503,45 @@ function layoutYearPins(records,year,trip,previous){
  const southernNames=year>=1129?{'南京':'建康','杭州':'临安'}:{};
  const hubs=mapHubs.map(([city,tang,song,lon,lat])=>({city,name:southernNames[city]||(year<989?tang:song),...screen(point(lon,lat))}))
   .filter(p=>p.x>=0&&p.x<width&&p.y>=0&&p.y<height);
- // Core labels stay fixed in the era view. In solo playback the portrait
- // follows the route exactly, so city names yield to it instead.
- if(trip)placeResidents(dots,boxes,previous,trip,hubs);
+ const last=new Map((previous||[]).map(p=>[p.name,p]));
+ if(trip)reserveResident(dots[0],dots[0].x,dots[0].y+9,boxes);
  let html='',regions='',badge='';
  const site=chapter&&storyLocation(year,dots,hubs);
  for(const hub of hubs){
-  const {x,y,city,name}=hub;
-  const shift=city==='南京'?-20:city==='扬州'?20:city==='开封'?9:0;
-  const {l,t}=placeName(x+shift,y,39,boxes,true);
-  hub.l=l;hub.t=t;
+  const {city,name}=hub;
+  const side=({'武汉':'down','洛阳':'down','南京':'left','成都':'left','西安':'left'})[city]||'right';
+  hub.label=townLabel(hub,39,boxes,side);
+  const {l,t}=hub.label;
   const desc=name+(name===city?'':'（今'+city+'）')+' · 按地点读诗';
   html+=`<button data-city="${city}" class="hub${name===chapter?.site?' featured':''}" style="left:${l}px;top:${t}px" title="${desc}" aria-label="${desc}"><span class="coreCity">${name}</span></button>`
  }
  const core={html,hubs};
- if(!trip)placeResidents(dots,boxes,previous,trip,hubs);
- if(site&&!hubs.some(h=>h.name===chapter.site)){
-  const resident=dots.find(p=>p.place===chapter.site&&!p.unknown);
-  const {l,t}=placeName(site.x,site.y,chapter.site.length*15+8,boxes,true,resident);
-  badge=`<button data-panel="story" class="localName featured" aria-label="读故事 · ${chapter.title}" style="left:${l}px;top:${t}px">${chapter.site}</button>`
+ const locals=new Map();
+ if(!trip)for(const pin of dots){
+  const prev=last.get(pin.name);
+  if(prev&&prev.x===pin.x&&prev.y===pin.y)reserveResident(pin,prev.cx,prev.cy,boxes)
  }
- const stops=new Set([chapter?.site]);
  for(const pin of dots){
   const {x,y,place,cityName,unknown,outside}=pin;
-  if(outside||unknown||stops.has(place)||hubs.some(c=>c.city===cityName&&Math.hypot(x-c.x,y-c.y)<12))continue;
-  const pos=placeName(x,y,place.length*14+8,boxes,false,pin);
-  if(!pos)continue;
-  stops.add(place);
-  regions+=`<span class="localName" style="left:${pos.l}px;top:${pos.t}px">${e(place)}</span>`
+  if(outside||unknown)continue;
+  const hub=hubs.find(c=>c.city===cityName&&Math.hypot(x-c.x,y-c.y)<12);
+  if(hub){pin.anchor=hub.label;continue}
+  const key=cityName+'/'+place;
+  if(!locals.has(key)){
+   const prior=previous?.find(p=>p.x===x&&p.y===y&&p.place===place)?.anchor;
+   const featured=place===chapter?.site;
+   const label=townLabel(pin,place.length*(featured?15:14)+8,boxes,'right',prior);
+   locals.set(key,label);
+   if(!featured)regions+=`<span class="localName" style="left:${label.l}px;top:${label.t}px">${e(place)}</span>`
+  }
+  pin.anchor=locals.get(key)
  }
+ if(site&&!hubs.some(h=>h.name===chapter.site)){
+  const resident=dots.find(p=>p.place===chapter.site&&p.anchor);
+  const {l,t}=resident?.anchor||townLabel(site,chapter.site.length*15+8,boxes,'right');
+  badge=`<button data-panel="story" class="localName featured" aria-label="读故事 · ${chapter.title}" style="left:${l}px;top:${t}px">${chapter.site}</button>`
+ }
+ if(!trip)settleResidents(dots,boxes,last);
  const cityBounds=boxes.slice();
  for(const [name,lon,lat,water] of provinces){
   const {x,y}=screen(point(lon,lat)),rect=[x-46,y-18,x+46,y+18];

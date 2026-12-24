@@ -275,3 +275,13 @@ a.verseLine:hover,.chapterList button:hover,.chapterList button[aria-current=tru
  .verseLine{padding-block:6px}
  .verseLine i{top:7px}
 }
+
+#routes .guideHalo,#routes .cityGuide{fill:none;stroke-linecap:round}
+#routes .guideHalo{stroke:#fff0c9b8;stroke-width:3.5}
+#routes .cityGuide{stroke:#385849;stroke-width:1.5;stroke-dasharray:3 3}
+#routes .cityPoint{fill:#274939;stroke:#fff0c9;stroke-width:1.6}
+#routes .cityGuide.selected{stroke:var(--red)}
+#routes .cityPoint.selected{fill:var(--red)}
+
+.time-view:not(.in-journey) .facePin:is(:hover,:focus-visible){z-index:4}
+.time-view:not(.in-journey) .facePin:is(:hover,:focus-visible):after{content:attr(data-where);position:absolute;left:calc(100% + 4px);bottom:0;line-height:20px;font-size:14px;background:var(--pine);color:#fff1d3;padding:0 5px;border-radius:4px;pointer-events:none}
