@@ -21,10 +21,32 @@ function year(row){
 const cities=[...places.values()];
 for(const c of cities){
  c.rows.sort((a,b)=>year(a)-year(b));
- c.labels=[...new Set(c.rows.map(r=>r.stop.place).filter(x=>x!==c.city))];
  c.xy=coord(c.rows[0].stop)
 }
-citySelect.innerHTML='<option value="">选择地点</option>'+[...cities].sort((a,b)=>a.city.localeCompare(b.city,'zh-CN')).map(c=>`<option value="${e(c.city)}">${e(c.city)}${c.labels.length?' · '+e(c.labels.join(' / ')):''}</option>`).join('');
+// Modern city IDs stay in links and lookups. Labels come from the historical
+// names already used in the timeline and in the selected works.
+function hubName([city,tang,song],at){
+ if(at>=1129&&city==='杭州')return '临安';
+ if(at>=1129&&city==='南京')return '建康';
+ return at<989?tang:song
+}
+function cityLabel(c,at){
+ const hub=mapHubs.find(h=>h[0]===c.city);
+ if(hub)return hubName(hub,at);
+ const era=at<989?'唐':'宋';
+ const row=c.rows.find(r=>r.stop.place===c.city)
+  ||c.rows.find(r=>r.poet.era===era)||c.rows[0];
+ return row.stop.place.replace(/一带$/,'')
+}
+function cityOptions(select,at,prompt){
+ const period=at<989?'唐':at<1129?'北宋':'南宋';
+ if(select.dataset.period===period)return;
+ const choices=cities.map(c=>[c.city,cityLabel(c,at)]).sort((a,b)=>a[1].localeCompare(b[1],'zh-CN'));
+ select.innerHTML=`<option value="">${prompt}</option>`+choices.map(([id,name])=>
+  `<option value="${e(id)}">${e(name)}</option>`).join('');
+ select.dataset.period=period
+}
+let viewYear=744;
 $('#poets').innerHTML=['唐','宋'].map(d=>'<b>'+d+'</b>'+poets.filter(p=>p.era===d).map(p=>`<button data-poet="${e(p.name)}">${portrait(p.name)}${e(p.name)}</button>`).join('')).join('');
 let poet,city,step=0,previous='',lastStep=0;
 if(typeof history!=='undefined'&&'scrollRestoration' in history)history.scrollRestoration='manual';
@@ -33,6 +55,7 @@ function openCity(name){
  const q=new URLSearchParams(location.hash.slice(1));
  const to=new URLSearchParams({city:name});
  const at=chronicle.active?$('#yearRange').value:q.get('at');
+ if(!at)to.set('period',viewYear);
  if(at){
   to.set('at',at);
   const solo=chronicle.journey?.name||q.get('solo');
@@ -60,11 +83,11 @@ function piece(w){
 }
 function entry({poet:p,stop:s,index:i},n){
  const name=city?p.name:s.place;
- const note=city?s.place:s.place!==s.city?'今'+s.city:'';
+ const note=city?s.place:i===step&&s.place!==s.city?'今'+s.city:'';
  return `<article class="${!city&&step===i?'current':''}">
  <button class="stage" data-poet="${e(p.name)}" data-step="${i}" title="${city?'查看'+e(name)+'的生平':'在地图上定位'}"><i>${n+1}</i><time>${e(s.year)}</time>${city?portrait(p.name):''}<strong>${e(name)}${city?' ›':''}</strong><small>${e(note)}</small></button>
  <h3>${e(s.state)}</h3><p>${e(s.event)}</p>${s.works.map(piece).join('')}
- ${city?`<button class="to-city" data-poet="${e(p.name)}" data-step="${i}">查看${e(p.name)}的生平 ›</button>`:`<button class="to-city" data-city="${e(s.city)}">在${e(s.city)}写诗的 ${places.get(s.city).names.size} 位诗人 ›</button>`}</article>`
+ ${city?`<button class="to-city" data-poet="${e(p.name)}" data-step="${i}">查看${e(p.name)}的生平 ›</button>`:`<button class="to-city" data-city="${e(s.city)}">在${e(cityLabel(places.get(s.city),viewYear))}写诗的 ${places.get(s.city).names.size} 位诗人 ›</button>`}</article>`
 }
 function show(){
  const q=new URLSearchParams(location.hash.slice(1));
@@ -75,18 +98,22 @@ function show(){
  city=places.get(q.get('city'));
  poet=poets.find(p=>p.name===q.get('poet'))||poets.find(p=>p.name===previous)||poets[0];
  step=Math.min(poet.stops.length-1,Math.max(0,(Number.parseInt(q.get('step'),10)||1)-1));
+ const at=Number.parseInt(q.get('at'),10);
+ viewYear=city?(at||Number.parseInt(q.get('period'),10)||year(city.rows[0])):year({poet,stop:poet.stops[step]});
+ const heading=city?cityLabel(city,viewYear):poet.name;
+ cityOptions(citySelect,viewYear,'选择地点');
+ $('#popularHangzhou').textContent=cityLabel(places.get('杭州'),viewYear);
  citySelect.value=city?city.city:'';
  document.querySelectorAll('#poets button').forEach(b=>b.setAttribute('aria-pressed',!!(!city&&poet.name===b.dataset.poet)));
  if(!city){previous=poet.name;lastStep=step}
- document.title=(city?city.city:poet.name)+' · 诗人地图 · 诗遇';
- const at=Number.parseInt(q.get('at'),10);
+ document.title=heading+' · 诗人地图 · 诗遇';
  const backLabel=q.has('solo')?'回到'+q.get('solo')+'行迹':at?'回到 '+at+' 年':previous?'回到'+previous:'年代演示';
  $('#intro').innerHTML=city?
- `<h2>${e(city.city)}<small>${city.names.size} 位诗人 · ${city.rows.reduce((n,r)=>n+r.stop.works.length,0)} 篇</small><button id="return">‹ ${e(backLabel)}</button></h2><p>${city.labels.length?'诗中旧地 · '+e(city.labels.join('、'))+'　':''}${e([...city.names].join('、'))}</p>`:
+ `<h2>${e(heading)}${heading===city.city?"":"<small>今"+e(city.city)+"</small>"}<button id="return">‹ ${e(backLabel)}</button></h2><p>${city.names.size} 位诗人 · ${city.rows.reduce((n,r)=>n+r.stop.works.length,0)} 篇　${e([...city.names].join("、"))}</p>`:
  `<div class="bioHead">${portrait(poet.name)}<div><h2><b>${poet.era}</b>${e(poet.name)}<small>${e(poet.life)}</small></h2>${journeyButton(poet.name)}<button class="birthJump" data-year="${chronicle.life(poet.name).birth}" data-person="${poet.name}">从出生年看同代人 ›</button></div></div><p>${e(poet.intro)}</p>`;
  const rows=city?city.rows:poet.stops.map((stop,index)=>({stop,index,poet}));
  list.innerHTML=(city?'':chronicle.biography(poet.name))+rows.map(entry).join('');
- $('#legend').textContent=city?city.city+' · '+city.names.size+' 位诗人':poet.name+' · 精选 '+poet.stops.length+' 站';
+ $('#legend').textContent=city?heading+' · '+city.names.size+' 位诗人':poet.name+' · 精选 '+poet.stops.length+' 站';
  scrollBox.scrollTop=0;
  if(!city&&step){
   const a=list.children[step+1];
@@ -187,7 +214,7 @@ function draw(){
    const ns=city?[]:poet.stops.flatMap((s,i)=>s.city===c.city?[i]:[]);
    const i=ns.includes(step)?step:ns[0],stop=i!==undefined,active=city?c===city:i===step;
    let pos=stop?path[i]:screen(c.xy);
-   const label=stop?poet.stops[i].place:c.city;
+   const label=stop?poet.stops[i].place:cityLabel(c,viewYear);
    return {...pos,c,label,stop,active,ns,rank:(active?200:0)+(stop?100:0)+c.names.size}
  }).filter(p=>p.x>=0&&p.y>=0&&p.x<=width&&p.y<=height).sort((a,b)=>b.rank-a.rank);
  const visible=[];
@@ -227,7 +254,7 @@ function draw(){
   const found=(large||city||zoom>.85||c.names.size>1)&&shift.find(([u,v])=>vacant([x+u-1,y+v,x+u+w+1,y+v+h]));
   const [dx,dy]=found||shift[0];
   if(found)boxes.push([x+dx-3,y+dy-1,x+dx+w+3,y+dy+h+1]);
-  const info=label+(label!==c.city?'（今'+c.city+'）':'')+' · '+c.names.size+' 位诗人';
+  const info=label+' · '+c.names.size+' 位诗人';
   html+=`<button class="pin ${stop?'stop':''} ${active?'active':''} ${c.names.size>=3?'major':''} ${ns.length>1?'multi':''}" data-city="${e(c.city)}" style="left:${x}px;top:${y}px" title="${e(info)}" aria-label="${e(info)}"><i>${stop?ns.map(k=>k+1).join('·'):''}</i><span style="transform:translate(${dx}px,${dy}px);display:${found||large?'block':'none'}">${e(label)}</span></button>`;
  }
  for(const [name,lon,lat,water] of provinces){

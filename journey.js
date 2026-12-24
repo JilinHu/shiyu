@@ -21,7 +21,7 @@ function makeJourney(person,life){
  $('#switchPoet').innerHTML=`<option value="">换一位诗人</option>`+
   ['唐','宋'].map(d=>`<optgroup label="${d}">${poets.filter(p=>p.era===d&&p.name!==name).map(p=>`<option>${p.name}</option>`).join('')}</optgroup>`).join('');
  const entries=events.map(([a,b,town,cityName,lon,lat,what,approx],i)=>
-  `<li><button data-stop="${i}" title="${e(what)}"><i>${i+1}</i><time>${a}${a===b?'':'—'+b} 年</time><b>${e(town)}</b><span>${[approx?'约':'',cityName===town?'':e(cityName)].filter(Boolean).join(' · ')}</span></button></li>`);
+  `<li><button data-stop="${i}" title="${e(what)}"><i>${i+1}</i><time>${a}${a===b?'':'—'+b} 年</time><b>${e(town)}</b><span>${approx?'约':''}</span></button></li>`);
  $('#living').innerHTML='<ol class="waypoints">'+entries.join('')+'</ol>';
  function choose(yr,index){
   let i=usable(index)&&events[index][0]<=yr&&events[index][1]>=yr?index:events.findLastIndex(r=>r[0]<=yr);
@@ -90,7 +90,7 @@ function drawTrail(trip,progress){
   if(cursor)reserved.push([cursor.cx-67,cursor.cy-54,cursor.cx+67,cursor.cy+54]);
   for(let i=limit;i>=0;i--){
   const {x,y}=pts[i],area=mapArea(events[i]).city,key=x+','+y;
-  const name=mapAreas.has(area)?area:events[i][2];
+  const name=events[i][2];
   if(visited.has(key)||hubs.some(c=>c.city===area))continue;
   visited.add(key);
   if(Math.hypot(tip.x-x,tip.y-y)<21)continue;
@@ -298,11 +298,10 @@ function makeMapMotion(){
   live={dots:now,index:progress,year:shownYear,view:{zoom,ox,oy}};
   const pins=[];
   for(const pin of now){
-   const {cx,cy,place,cityName,approx,unknown,name,moving,alpha,outside}=pin;
+   const {cx,cy,place,approx,unknown,name,moving,alpha,outside}=pin;
    const pick=focus===name,born=pin.birth===year,red=pick||born||target.chapter?.pair?.includes(name);
-   const where=place+(place!==cityName?'（今'+cityName+'）':'');
-   const detail=unknown?'行踪待考，上次记录在 '+pin.last[1]+' 年的'+where:
-    moving?'往'+pin.destination:where+(approx?'，时间或地点存疑':'');
+   const detail=unknown?'行踪待考，上次记录在 '+pin.last[1]+' 年的'+place:
+    moving?'往'+pin.destination:place+(approx?'，时间或地点存疑':'');
    const info=name+' · '+detail+(outside?'，位于当前视野外':'');
    const cls=['facePin',approx&&'uncertain',unknown&&'unlocated',red&&'red',moving&&'inTransit'].filter(Boolean).join(' ');
    const badge=unknown?'?':born?'生':'';

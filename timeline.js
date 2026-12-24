@@ -14,7 +14,6 @@ function makeChronicle(){
  };
  let panel='story',filter='全部',series=null;
  const yearCity=$('#yearCity');
- yearCity.innerHTML=citySelect.innerHTML.replace('选择地点','按地点读诗');
  yearCity.onchange=()=>{if(yearCity.value){pause();openCity(yearCity.value);yearCity.value=''}};
  const range=$('#yearRange'),input=$('#yearField'),play=$('#playYears'),rate=$('#rate'),living=$('#living');
  let active=false,yr=744,era='唐',focus='',inView=[],timer=0,lastMap=null,frame=0,seenYear=false;
@@ -84,7 +83,7 @@ function makeChronicle(){
   const place=main?e(main[2]):'行踪待考';
   const mark=flag(row);
   const status=mark?`<b class="lifeEvent ${birth===yr?'born':''}">${mark}</b>`:'';
-  const area=main?`${place}${main[2]!==main[3]?' · 今'+e(main[3]):''}`:'行踪待考';
+  const area=place+(main&&focus===name&&main[2]!==main[3]?' · 今'+e(main[3]):'');
   const age=yr===birth?'':`<small>约 ${yr-birth} 岁</small>`;
   const matches=p.stops.filter(s=>here.some(r=>r[3]===s.city)&&dated(s).includes(yr));
   const detail=here.length?here.map(ev=>{
@@ -104,7 +103,7 @@ function makeChronicle(){
  function redraw(reset=false){
   records();
   seenYear=true;
-  if(!trip)drawRoster();
+  if(!trip){drawRoster();cityOptions(yearCity,yr,'按地点读诗')}
   const bounds=trip?.ruler||eras[era];
   range.value=input.value=yr;
   range.setAttribute('aria-valuetext',era+'，公元'+yr+'年');
@@ -523,8 +522,7 @@ function layoutYearPins(records,year,trip,previous){
  });
  const boxes=[[0,0,205,116],[width-75,0,width,93],[width-74,height-162,width,height],[0,height-65,Math.min(width*.75,335),height]];
  const past=trip?trip.events.slice(0,trip.i).map(r=>screen(mapPoint(r))):[];
- const southernNames=year>=1129?{'南京':'建康','杭州':'临安'}:{};
- const hubs=mapHubs.map(([city,tang,song,lon,lat])=>({city,name:southernNames[city]||(year<989?tang:song),...screen(point(lon,lat))}))
+ const hubs=mapHubs.map(h=>({city:h[0],name:hubName(h,year),...screen(point(h[3],h[4]))}))
   .filter(p=>p.x>=0&&p.x<width&&p.y>=0&&p.y<height);
  const last=new Map((previous||[]).map(p=>[p.name,p]));
  if(trip)reserveResident(dots[0],dots[0].x,dots[0].y+9,boxes);
@@ -535,7 +533,7 @@ function layoutYearPins(records,year,trip,previous){
   const side=({'武汉':'down','洛阳':'down','南京':'left','成都':'left','西安':'left'})[city]||'right';
   hub.label=townLabel(hub,39,boxes,side);
   const {l,t}=hub.label;
-  const desc=name+(name===city?'':'（今'+city+'）')+' · 按地点读诗';
+  const desc=name+' · 按地点读诗';
   html+=`<button data-city="${city}" class="hub${name===chapter?.site?' featured':''}" style="left:${l}px;top:${t}px" title="${desc}" aria-label="${desc}"><span class="coreCity">${name}</span></button>`
  }
  const core={html,hubs};
@@ -552,7 +550,7 @@ function layoutYearPins(records,year,trip,previous){
   const key=area+'/'+x+'/'+y;
   if(!locals.has(key)){
    const featured=chapter&&dots.some(d=>d.area===area&&d.place===chapter.site&&!d.unknown);
-   const place=featured?chapter.site:mapAreas.has(area)?area:pin.place;
+   const place=featured?chapter.site:pin.place;
    const prior=previous?.find(p=>p.x===x&&p.y===y&&p.area===area)?.anchor;
    const label=townLabel(pin,place.length*(featured?15:14)+8,boxes,'right',prior);
    locals.set(key,label);
