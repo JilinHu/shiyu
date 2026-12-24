@@ -225,3 +225,58 @@ body:not(.in-journey) #journeyBar,.in-journey #eraBar{display:none}
  #traveller>span:last-child{display:none}
  #journeyBar{gap:10px;flex-wrap:wrap}
 }
+
+/* The year, scene and roster use one scroll pane. Keep map controls visible. */
+body:not(.time-view) #storySite,.in-journey :is(#storySite,#eraStamp,#chapterBar){display:none}
+#eraStamp{position:absolute;top:calc(100% + 8px);left:0;pointer-events:auto;white-space:nowrap;font-size:15px;letter-spacing:.08em;color:#78321e;padding:4px 9px;background:var(--paper),#f8edcfee;border:1px solid #a3543780;border-radius:3px}
+#eraStamp:hover{background:var(--red);color:#fff0cc}
+#storySite{position:absolute;inset:0;pointer-events:none}
+#storySite button{position:absolute;pointer-events:auto;width:24px;height:24px;transform:translate(-50%,-50%);border-radius:50%;box-shadow:inset 0 0 0 2px #993821,0 0 0 2px #fff0caaa,0 0 0 7px #b643241f;background:#c1522529}
+#storySite span{position:absolute;background:#993821;color:#fff1cd;white-space:nowrap;font-size:14px;line-height:24px;border-radius:3px;box-shadow:0 1px 4px #502b184d}
+#storySite button:hover{background:#ae482277}
+#chapterBar{display:flex;flex:none;justify-content:space-between;gap:6px;padding:0 6.4%;border-bottom:1px solid var(--rule);background:#b29b5912}
+#chapterBar button{font-size:15px;letter-spacing:.035em;padding:10px 0 8px;border-bottom:2px solid transparent}
+#chapterBar [aria-pressed=true]{color:var(--red);border-color:currentColor;font-weight:600}
+#indexTab:before{content:'☰';font:14px sans-serif;margin-right:5px}
+.chapter,#living>.chapterList{padding:17px 6.4% 21px}
+.chapter{border-bottom:1px solid var(--rule)}
+.chapter h3,.chapterList h3{color:var(--red);font:600 15px var(--serif);letter-spacing:.08em}
+.chapter h3 b{color:#fdf2d4;background:var(--pine);font-weight:400;border-radius:2px;display:inline-block;padding:2px 6px;margin-right:5px}
+.chapter p{margin:8px 0 12px;font-size:clamp(15px,1.12vw,18px);line-height:1.8;text-align:justify}
+.chapter .readingNote{margin:12px 0 0}
+.pair,.pair button,.tie{display:flex;align-items:center;justify-content:center;gap:9px}
+.pair{--size:36px;margin:15px 0}
+.pair button{font-size:18px;letter-spacing:.04em;font-weight:600}
+.pair button:last-child{flex-direction:row-reverse}
+.tie{color:var(--red);font-size:14px;flex:1;max-width:140px;gap:6px}
+.tie:before,.tie:after{content:'';flex:1;border-top:1px solid #a13a28a1}
+.tie.far:before,.tie.far:after{border-top-style:dashed}
+.verseLines{background:linear-gradient(100deg,#a4975724,#bb9a5110);border-left:2px solid #a77d43}
+.verseLine{display:block;position:relative;padding:10px 12px 11px}
+.verseLine+.verseLine{border-top:1px dashed var(--rule)}
+.verseLine small{display:block;font-size:13px;line-height:1.55;color:#59624e}
+a.verseLine small{padding-right:46px}
+.verseLine b{color:var(--pine);font-size:14px}
+.verseLine span{display:block;font:clamp(17px,1.32vw,22px)/1.55 var(--serif);margin-top:4px}
+.verseLine i{position:absolute;top:11px;right:12px;font:14px var(--serif);color:var(--red)}
+.verseLine mark{background:linear-gradient(transparent 62%,#d4984363 62%);color:#9b351f}
+a.verseLine:hover,.chapterList button:hover,.chapterList button[aria-current=true]{background:#be92431c;color:var(--red)}
+.chapterList h3{margin:18px 0 8px}
+.chapterList button,.chapterFilter{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:10px 2px;border-top:1px solid var(--rule)}
+.chapterList time{font:17px Georgia,serif;color:var(--red);min-width:41px}
+.chapterList small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.chapterList i{margin-left:auto;font:19px Georgia,serif}
+.chapterFilter{border:0;justify-content:space-between;padding:0}
+.chapterFilter select{font-size:15px;min-width:135px}
+#playChapters{margin:12px 0 0;background:var(--pine);color:#fff2d3;border-radius:4px;justify-content:center;font-size:15px}
+#playChapters:hover{background:#23685a}
+#endSeries{font:14px var(--serif);letter-spacing:0;padding:3px 6px;border:1px solid #ac634f77;border-radius:3px}
+@media(max-height:815px){
+ body:not(.in-journey) #yearIntro{padding-block:10px}
+ #chapterBar button{padding-block:7px 5px}
+ .chapter{padding-block:12px}
+ .chapter p{line-height:1.65;margin-block:7px}
+ .pair{margin:10px 0;--size:32px}
+ .verseLine{padding-block:6px}
+ .verseLine i{top:7px}
+}

@@ -1,7 +1,7 @@
 // Cache only the files of this reader, never other pages on the same origin.
 const base = new URL('./', self.location.href);
 const prefix = 'shiyu-reader:' + base.pathname + ':';
-const release = '11';
+const release = '12';
 const version = prefix + release;
 const assets = [
   'index.html', 'app.js', 'poems.js', 'style.css', 'seal.svg',
@@ -62,7 +62,7 @@ self.addEventListener('fetch', event => {
   if(req.mode==='navigate'||url.search==='?v='+release)url.search='';
   const key = url.href === base.href ? assets[0] : url.href;
   const path = url.pathname.slice(base.pathname.length);
-  if (/^(?:atlas(?:-data|-years)?\.(?:html|css|js)|timeline\.(?:css|js)|journey\.js|art\/(?:geography|poets)\.webp|film\/(?:[\w.-]+\.(?:html|js|css|avif|ogg|woff2))?)$/.test(path)) {
+  if (/^(?:atlas(?:-data|-years)?\.(?:html|css|js)|timeline\.(?:css|js)|(?:journey|stories)\.js|art\/(?:geography|poets)\.webp|film\/(?:[\w.-]+\.(?:html|js|css|avif|ogg|woff2))?)$/.test(path)) {
     event.respondWith(onDemand(req,key));
     return;
   }

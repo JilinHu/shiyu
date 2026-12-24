@@ -217,6 +217,7 @@ function makeMapMotion(){
   const layout=layoutYearPins(records,year,trip);
   if(cityMarkup!==layout.core.html)citiesLayer.innerHTML=cityMarkup=layout.core.html;
   if(regionMarkup!==layout.regions)regionsLayer.innerHTML=regionMarkup=layout.regions;
+  if(target?.badge!==layout.badge)$('#storySite').innerHTML=layout.badge;
   const goal={...layout,focus,year,trip,index:trip?.i??0,view:{zoom,ox,oy}};
   const changed=target&&(target.index!==goal.index||target.year!==year);
   if(changed&&live&&requested>0){
@@ -299,7 +300,7 @@ function makeMapMotion(){
   const pins=[];
   for(const pin of now){
    const {x,y,cx,cy,place,cityName,approx,unknown,name,moving,alpha,outside}=pin;
-   const pick=focus===name,born=pin.birth===year,red=pick||born,color=red?'#a53b24':'#225448';
+   const pick=focus===name,born=pin.birth===year,red=pick||born||target.chapter?.pair?.includes(name),color=red?'#a53b24':'#225448';
    const rule=unknown?'stroke-dasharray="1 4"':approx?'stroke-dasharray="3 3"':'';
    const where=place+(place!==cityName?'（今'+cityName+'）':'');
    const detail=unknown?'行踪待考，上次记录在 '+pin.last[1]+' 年的'+where:
@@ -312,7 +313,7 @@ function makeMapMotion(){
    leaders+=`<g${opacity}><path d="M${x} ${y} L${cx} ${cy}" stroke="#f5e9c8" stroke-width="3.4"/><path d="M${x} ${y} L${cx} ${cy}" stroke="${color}" stroke-width="1.6" ${rule}/></g>`;
    points+=`<g${opacity}>${moving?`<circle cx="${x}" cy="${y}" r="12" fill="${color}" fill-opacity=".22"/>`:''}<circle class="mapPoint" cx="${x}" cy="${y}" r="${moving?6:5}" stroke="${unknown?color:'#fff1cb'}" fill="${unknown?'#fff1cb':color}" stroke-width="2"/></g>`
   }
-  svg.innerHTML=(trail?.svg||'')+leaders+points;
+  svg.innerHTML=(trail?.svg||'')+leaders+storyThread(target.chapter,now)+points;
   paintPoetPins(pins);
   const prior=trail?trail.pastNames(now[0],target.core.hubs,target.cityBounds):'';
   if(visited.innerHTML!==prior)visited.innerHTML=prior

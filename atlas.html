@@ -8,11 +8,12 @@
 <link rel="preload" as="image" href="art/geography.webp">
 <link rel="preload" as="image" href="art/poets.webp">
 <link rel="stylesheet" href="atlas.css?v=9">
-<link rel="stylesheet" href="timeline.css?v=11">
+<link rel="stylesheet" href="timeline.css?v=12">
 <script src="atlas-data.js?v=9" defer></script>
 <script src="atlas-years.js?v=9" defer></script>
-<script src="journey.js?v=11" defer></script>
-<script src="timeline.js?v=11" defer></script>
+<script src="stories.js?v=12" defer></script>
+<script src="journey.js?v=12" defer></script>
+<script src="timeline.js?v=12" defer></script>
 <script src="atlas.js?v=11" defer></script>
 </head>
 <body>
@@ -53,10 +54,11 @@
    <div id="regions" aria-hidden="true"></div>
    <svg id="routes" aria-hidden="true"></svg>
    <div id="mapCities" aria-label="主要城市"></div>
+   <div id="storySite"></div>
    <div id="visited"></div>
    <div id="markers"></div>
    <div class="cartouche" aria-hidden="true">山河行迹<span>唐宋</span></div>
-   <div id="yearMark"><span id="yearDynasty"></span><strong id="yearNumber"></strong><small>年</small></div>
+   <div id="yearMark"><span id="yearDynasty"></span><strong id="yearNumber"></strong><small>年</small><button id="eraStamp" data-panel="story"></button></div>
    <div class="compass" aria-hidden="true">北<svg width="31" height="37" viewBox="0 0 32 40"><path fill="currentColor" d="M16 0 23 29 16 23 9 29Z"/><path stroke="currentColor" fill="none" d="M16 20V38M0 20H32"/><circle stroke="currentColor" cx="16" cy="20" r="10" fill="none"/></svg></div>
    <div class="map-tools"><button id="plus" aria-label="放大地图">＋</button><button id="minus" aria-label="缩小地图">−</button><button id="fit" aria-label="重置地图" title="重置视野"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 4H4V9M15 4H20V9M9 20H4V15M15 20H20V15"/><circle cx="12" cy="12" r="3"/></svg></button></div>
    <div class="legend"><span id="legend"></span><span id="hint">点击地名，读历代作品</span></div>
@@ -69,6 +71,11 @@
  <aside id="side" aria-label="生平与作品"><div id="intro" aria-live="polite"></div><div id="scroll" tabindex="0"><div id="entries"></div></div></aside>
  <aside id="yearSide" aria-label="同年诗人">
    <div id="yearIntro"></div>
+   <div id="chapterBar" aria-label="年代阅读">
+    <button data-panel="story" id="storyTab">时代与往来</button>
+    <button data-panel="people" id="rosterTab">人物行踪</button>
+    <button data-panel="index" id="indexTab">故事目录</button>
+   </div>
    <div id="living" tabindex="0"></div>
  </aside>
 </main>
