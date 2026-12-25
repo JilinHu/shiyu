@@ -2,6 +2,16 @@
 const $=s=>document.querySelector(s);
 const land=$('#land'),terrain=$('#terrain'),svg=$('#routes'),markers=$('#markers'),citySelect=$('#city'),list=$('#entries'),scrollBox=$('#scroll');
 const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Only accept anthology identifiers and a calendar day, never a return URL.
+if(location.search){
+ const args=new URLSearchParams(location.search),id=args.get('origin'),edition=args.get('edition');
+ if(/^[A-Z]{1,3}\d{1,4}$/.test(id)&&/^\d{5}$/.test(edition)){
+  const back=$('#returnHome'),reading=args.get('source')==='reader';
+  const peer=args.get('compare'),paired=reading&&/^[A-Z]{1,3}\d{1,4}$/.test(peer);
+  back.textContent=paired?'‹　返回诗词对读':reading?'‹　返回诗词解读':'‹　返回当日诗词';
+  back.href='./?edition='+edition+(reading?'&read='+id+(paired?'&compare='+peer:''):'#poem-'+id)
+ }
+}
 const places=new Map();
 const point=(lon,lat)=>({x:(lon-89)*52,y:(44-lat)*60});
 const coord=s=>point(s.lon,s.lat);

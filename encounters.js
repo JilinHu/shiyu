@@ -63,7 +63,7 @@ function encounterLinks(y,pair){
 
 const pairChoices=[
  ['李白','杜甫',744,'洛阳初逢'],
- ['白居易','元稹',803,'元白相识'],['李白','孟浩然',730,'黄鹤楼送别'],['苏轼','苏辙',1077,'徐州中秋'],
+ ['白居易','元稹',803,'元白相识'],['李白','孟浩然',730,'黄鹤楼送别'],['孟浩然','王维',729,'长安留别'],['苏轼','苏辙',1077,'徐州中秋'],
  ['杜甫','高适',761,'人日寄诗'],['李白','高适',744,'梁宋同游'],['苏轼','秦观',1100,'海康话别'],
  ['柳宗元','刘禹锡',815,'衡阳赠别'],
  ['白居易','刘禹锡',826,'扬州唱和'],['苏轼','王安石',1084,'江宁访友'],
@@ -75,16 +75,13 @@ const extraVerses={
  810:[['柳宗元','孤舟蓑笠翁，独钓寒江雪。','永州时期 · 江雪','B16']]
 };
 const verseNotes={
- '与李十二白同寻范十隐居':'白天携手，醉后同被。杜甫把友谊写进两个人怎么度过一天。',
- '鲁郡东石门送杜二甫':'临别时还在问下一回何时能同饮。后来两人都在诗里惦记这杯酒。',
- '春日忆李白':'杜甫想再和李白对饮，一起细谈文章。一个“重”字，把眼前的思念牵回东鲁。',
  '自京赴奉先县咏怀五百字':'还没看清家中的情形，哭声已经传到门口。写到这里，路上所见的贫富悬殊落在了诗人自己家中。'
 };
 
 function yearRecord(p,life,y,site){
  const {birth,death,events}=life;
  const here=events.filter(r=>r[0]<=y&&r[1]>=y);
- const featured={730:'武汉',744:'洛阳',805:'永州',815:'衡阳',826:'扬州',1061:'郑州',1084:'南京',1097:'雷州',1100:'雷州',1186:'杭州'}[y];
+ const featured={729:'西安',730:'武汉',744:'洛阳',805:'永州',815:'衡阳',826:'扬州',1061:'郑州',1079:'开封',1084:'南京',1097:'雷州',1100:'雷州',1186:'杭州'}[y];
  const main=here.find(r=>r[2]===site)||here.find(r=>r[3]===featured)||here.slice().sort((a,b)=>(a[1]-a[0])-(b[1]-b[0])||a[7]-b[7])[0];
  return {name:p.name,p,birth,death,main,here,last:events.findLast(r=>r[1]<y),next:events.find(r=>r[0]>y)}
 }
@@ -128,7 +125,7 @@ function makeEncounter(q,life){
  const dates=[...stops].filter(y=>y>=first&&y<=last).sort((a,b)=>a-b);
  const milestones=meetings.map(y=>[y,stories.get(y).site+stories.get(y).kind]).concat(common);
  if(!book)for(const l of lives)milestones.push([l.birth,l.name+'生'],[l.death,l.name+'卒']);
- const highlights=book?.marks||milestones.slice(0,5).sort((a,b)=>a[0]-b[0]);
+ const highlights=book?.marks||milestones.slice(0,Math.max(5,meetings.length)).sort((a,b)=>a[0]-b[0]);
  const tracks=lives.map((l,i)=>{
   const route=[];
   for(let y=first;y<=last;y++){

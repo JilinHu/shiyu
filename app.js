@@ -155,8 +155,55 @@ const films=new Set(['C5','G17','R0','O11']);
 function filmLink(p){
  return films.has(p.id)?`<a class="watch" href="film/?poem=${p.id}" aria-label="看动画《${esc(p.title)}》">${icon('play')}看动画</a>`:'';
 }
-function controls(p,inReader=false){
- return `<div class="tools">${inReader?filmLink(p):''}${tool('copy','copy','复制《'+esc(p.title)+'》原文',p.id)}${bookmark(p)}</div>`;
+// Curated reading destinations. A scene may be a later recollection or
+// historical context. Never infer that two writers met from a shared town.
+const encounters=new Map();
+function meet(ids,year,first,second){
+ const pair=second?first+','+second:'';
+ const topic=first==='安史之乱'?'anshi':first==='靖康南渡'?'nandu':'';
+ const label=pair?first+'与'+second:first;
+ const route=(pair?'pair='+encodeURIComponent(pair)+'&':topic?'topic='+topic+'&':'')+'year='+year;
+ for(const id of ids.split(' '))encounters.set(id,{year,label,route})
+}
+meet('YU05',729,'孟浩然','王维');
+meet('A4 MW04',730,'李白','孟浩然');
+meet('YU01 YU02',745,'李白','杜甫');
+meet('YU03',746,'李白','杜甫');
+meet('P5 MW02',756,'安史之乱');
+meet('A14 MW01',757,'安史之乱');
+meet('MW03',758,'安史之乱');
+meet('H9',759,'杜甫','李白');
+meet('A23 MT01',759,'安史之乱');
+meet('H6',760,'安史之乱');
+meet('MW07',761,'杜甫','高适');
+meet('A15',761,'安史之乱');
+meet('A20',763,'安史之乱');
+meet('MT14 MT05',815,'柳宗元','刘禹锡');
+meet('MW05 MW06',815,'白居易','元稹');
+meet('P3 YU04',817,'白居易','元稹');
+meet('MT03 J5',826,'白居易','刘禹锡');
+meet('P17',836,'白居易','刘禹锡');
+meet('P1',840,'白居易','元稹');
+meet('MW08 J12',1061,'苏轼','苏辙');
+meet('C12',1076,'苏轼','苏辙');
+meet('MW09 N11',1077,'苏轼','苏辙');
+meet('YU06',1079,'苏轼','苏辙');
+meet('C13 C16',1082,'东坡在黄州');
+meet('Q0',1100,'苏轼','秦观');
+meet('D2',1135,'靖康南渡');
+meet('E12',1205,'辛弃疾登京口');
+meet('C2',1210,'陆游留家书');
+
+function encounterLink(p,source,base=p.id,peer=""){
+ const scene=encounters.get(p.id);
+ if(!scene)return '';
+ const {label,year,route}=scene;
+ const hint='遇 · '+label+' · '+year+' 年，查看'+(route.startsWith('pair=')?'双人行迹':'诗人地图');
+ const href='atlas.html?v=19&origin='+base+'&edition='+day+'&source='+source+(peer?'&compare='+peer:'')+'#'+route;
+ return `<a class="encounter-link" href="${esc(href)}" title="${hint}" aria-label="${hint}"><b aria-hidden="true">遇</b><span>${label}<small>${year} 年</small></span></a>`
+}
+function controls(p,inReader=false,base=p.id,peer=""){
+ return `<div class="tools">${inReader?encounterLink(p,'reader',base,peer)+filmLink(p):''}${tool('copy','copy','复制《'+esc(p.title)+'》原文',p.id)}${bookmark(p)}</div>`;
 }
 function toggleFavorite(p){
  const adding=!saved.has(p.id);
@@ -188,20 +235,53 @@ async function copyPoem(p){
 const art=p=>`<span class="painting art${p.art}" aria-hidden="true"></span>`;
 const author=p=>`<div class="byline"><span>${p.dynasty} <b>·</b> ${p.author}</span><i></i>${p.type} · ${p.tag}</div>`;
 const verseLines=p=>p.type==='诗'&&p.lines.length===2?p.lines.flatMap(l=>l.split(/(?<=[，。！？])/u).filter(Boolean)):p.lines;
+// Calendar companions keep their original slots. Reading connections run
+// both ways and can span several editions or a complete exchange of poems.
+const readingPairs=new Map();
+for(const [a,b,note] of PAIRS){
+ for(const [from,to] of [[a,b],[b,a]]){
+  if(!readingPairs.has(from))readingPairs.set(from,[]);
+  readingPairs.get(from).push({id:to,note})
+ }
+}
+function together(p){
+ const list=readingPairs.get(p.id);
+ if(!list)return '';
+ const first=list[0],q=get(first.id);
+ return `<button class="compare" data-action="pair" data-id="${q.id}" data-base="${p.id}" title="${esc(first.note)}" aria-label="对读${q.author}《${esc(q.title)}》">对读《${esc(q.title)}》${list.length>1?'<small>另 '+(list.length-1)+' 首</small>':''}${icon('right')}</button>`
+}
+function pairPage(p,selected){
+ const list=readingPairs.get(p.id);
+ if(!list)return '';
+ const pick=list.find(r=>r.id===selected);
+ const menu=list.map(r=>`<button data-action="switch-pair" data-id="${r.id}" aria-pressed="${r===pick}">${get(r.id).author}《${esc(get(r.id).title)}》</button>`).join('');
+ if(!pick)return `<section class="related"><h2>关联对读</h2><div class="pair-menu">${menu}</div></section>`;
+ const q=get(pick.id);
+ function column(w){
+  return `<section class="paired-work"><h2>${esc(w.title)}</h2>${author(w)}
+   <div class="paired-lines">${w.lines.map(line=>'<p>'+verse(w,line)+'</p>').join('')}</div>
+   <div class="pair-tools">${controls(w,true,p.id,q.id)}</div>
+   <details><summary>逐句解读与吟诵场景</summary>
+   ${w.lines.map((line,i)=>'<p class="pair-verse">'+esc(line)+'</p><p>'+esc(w.meanings[i])+'</p>').join('')}
+   <h3>诗意赏析</h3><p>${esc(w.insight)}</p><h3>何时吟诵</h3><p>${esc(w.scene)}</p></details></section>`
+ }
+ return `<div class="pair-head">${art(p)}<h1 id="reading-title">诗词对读</h1><p>${esc(pick.note)}</p></div>
+ <div class="pair-menu"><button data-action="switch-pair" data-id="">单读《${esc(p.title)}》</button>${menu}</div>
+ <div class="paired">${column(p)}${column(q)}</div>`
+}
 function card(p){
-  const extra=companions.get(p.id);
   const excerpt=p.id==='MT30';
   const rows=excerpt?p.lines.slice(12,16):verseLines(p),width=Math.max(...rows.map(t=>t.length));
   const title=p.title.includes('·')?esc(p.title).replace('·','·<wbr>'):esc(p.title);
-  return `<article class="poem ${width>16?'wide':width>9?'long':'short'} ${rows.length>8?'extended':''}" data-poem="${p.id}">
+  return `<article class="poem ${width>16?'wide':width>9?'long':'short'} ${rows.length>8?'extended':''}" id="poem-${p.id}" data-poem="${p.id}">
     ${art(p)}
     <div class="card-title"><h2 class="${p.title.length>=13?'long-title':p.title.length>=10?'compact':''}">${title}${excerpt?'（节选）':''}</h2></div>
     <div class="card-meta">${author(p)}${controls(p)}</div>
     <div class="original">${rows.map(t=>'<p>'+verse(p,t)+'</p>').join('')}</div>
     <div class="card-actions">
       <button class="read" data-id="${p.id}" data-action="read" aria-label="查看《${esc(p.title)}》解读">${icon('book')}${excerpt?'查看全文与解读':'查看解读'}</button>
-      ${filmLink(p)}
-      ${extra?`<button class="compare" data-action="read" data-id="${extra.id}" aria-label="对读${esc(extra.author)}《${esc(extra.title)}》">对读《${esc(extra.title)}》${icon('right')}</button>`:''}
+      ${encounterLink(p,"calendar")}${filmLink(p)}
+      ${together(p)}
     </div>
   </article>`
 }
@@ -230,6 +310,7 @@ function go(newDay){
  if(!available(newDay))return;
  if(panel.open)panel.close();
  day=newDay;
+ history.replaceState?.({...history.state,edition:day},'');
  renderDay();
  window.scrollTo({top:0,behavior:'instant'});
 }
@@ -248,7 +329,7 @@ function bar(title){
 const home=$('#home'),reader=$('#reader');
 let activeReader=null,changing=false;
 if('scrollRestoration' in history)history.scrollRestoration='manual';
-if(history.state?.readingId) history.replaceState(null,'');
+
 function sheetChange(change,card,toReader){
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  const bounds=card?.getBoundingClientRect();
@@ -279,17 +360,18 @@ function sheetChange(change,card,toReader){
    changing=false;
  }
 }
-function reading(p,push=true,fromAtlas=false){
- if(changing||activeReader)return;
+function reading(p,push=true,fromAtlas=false,peer='',swap=false){
+ if(changing||(activeReader&&!swap))return;
+ if(peer&&!readingPairs.get(p.id)?.some(r=>r.id===peer))peer='';
  closeGloss();
  const fromList=['search','saved'].includes(view);
- const state={id:p.id,y:window.scrollY,fromAtlas,from:fromList?{mode:view,query:$('#query')?.value,scroll:body.scrollTop}:null};
+ const state=swap?activeReader:{id:p.id,y:window.scrollY,fromAtlas,from:fromList?{mode:view,query:$('#query')?.value,onlyMeet:$('#onlyMeet')?.checked,scroll:body.scrollTop}:null};
  if(panel.open)panel.close();
  const source=fromList||fromAtlas?null:home.querySelector('[data-poem="'+(p.readWith||p.id)+'"]');
- const label=fromAtlas?'返回诗人地图':fromList?(view==='saved'?'返回收藏':'返回搜索结果'):'返回诗词';
+ const label=state.fromAtlas?'返回诗人地图':state.from?(state.from.mode==='saved'?'返回收藏':'返回搜索结果'):'返回诗词';
  const rows=p.lines.map((line,i)=>`<div class="verse-row"><p class="verse-source">${verse(p,line)}</p><p class="meaning">${esc(p.meanings[i])}</p></div>`).join('');
- const page=`<div class="reader-bar"><div class="wrap"><button class="text-button" data-action="return-reader">${icon('left')}${label}</button>${controls(p,true)}</div></div>
- <article class="sheet wrap">
+ const barMarkup=`<div class="reader-bar"><div class="wrap"><button class="text-button" data-action="return-reader">${icon('left')}${label}</button>${peer?"":controls(p,true)}</div></div>`;
+ const solo=`
   <div class="sheet-heading">${art(p)}<h1 id="reading-title">${esc(p.title)}</h1>${author(p)}</div>
   <section class="parallel" aria-label="原文与逐句译文">
     <div class="translation-heading"><div><h2>原文</h2><span>悬停在带红点的字词上看注释，单击可固定</span></div><h2>逐句译文</h2></div>
@@ -297,9 +379,23 @@ function reading(p,push=true,fromAtlas=false){
   </section>
   <section class="insight"><h2>${p.type==='文'?'文章赏析':'诗意赏析'}</h2><p>${esc(p.insight)}</p></section>
   <section class="scene"><h2>${icon('leaf')}何时吟诵</h2><p>${esc(p.scene).replace(/“([^”]+)”/g,'<strong>“$1”</strong>')}</p></section>
- </article>`;
+ `;
+ const page=barMarkup+'<article class="sheet wrap">'+(peer?'':solo)+pairPage(p,peer)+'</article>';
+ state.peer=peer;
+ if(swap){
+   reader.innerHTML=page;
+   reader.scrollTop=0;
+   reader.focus({preventScroll:true});
+   const url=new URL(location.href);
+   if(url.searchParams.has('read')){
+    if(peer)url.searchParams.set('compare',peer);
+    else url.searchParams.delete('compare')
+   }
+   history.replaceState({...history.state,peer},'',url);
+   return
+ }
  if(push){
-   try{history.pushState({readingId:p.id},'')}catch{ /* Local files may not allow modifying history. */ }
+   try{history.pushState({readingId:p.id,edition:day,peer},'')}catch{ /* Local files may not allow modifying history. */ }
  }
  activeReader=state;
  sheetChange(()=>{
@@ -317,11 +413,12 @@ function returnToList(){
    const url=new URL(location.href);
    if(url.searchParams.has('read')){
      url.searchParams.delete('read');
+     url.searchParams.delete('compare');
      history.replaceState(null,'',url);
    }
  }
  closeGloss();
- const {from,id,y}=activeReader;
+ const {from,id,y,peer}=activeReader;
  const host=get(id)?.readWith;
  const dest=from?null:home.querySelector('[data-poem="'+(host||id)+'"]');
  sheetChange(()=>{
@@ -332,10 +429,10 @@ function returnToList(){
    document.title='诗遇 · '+$('#heading-text').textContent;
    window.scrollTo({top:y,behavior:'instant'});
    if(from){
-     library(from.mode,from.query);
+     library(from.mode,from.query,from.onlyMeet);
      body.scrollTop=from.scroll;
      body.querySelector('[data-action="read"][data-id="'+id+'"]')?.focus({preventScroll:true});
-   }else dest?.querySelector(host?'.compare':'.read')?.focus({preventScroll:true});
+   }else dest?.querySelector(host||peer?'.compare':'.read')?.focus({preventScroll:true});
  },dest,false)
 }
 function exitReader(){
@@ -359,7 +456,7 @@ function exitReader(){
 }
 window.addEventListener('popstate',e=>{
  const p=get(e.state?.readingId);
- if(p)reading(p,false);
+ if(p)reading(p,false,false,e.state.peer);
  else returnToList()
 });
 document.addEventListener('keydown',e=>{
@@ -388,20 +485,22 @@ function monthView(d){
 const normalize=t=>t.replace(/[\s。，、；·？！“”《》]/g,'').toLowerCase();
 function listResults(){
  const f=view==='saved',q=normalize($('#query')?.value||'');
- const items=f?[...saved].reverse().map(get):POEMS.filter(p=>normalize(p.title+p.author+p.dynasty+p.type+p.tag+p.lines.join('')).includes(q));
+ const onlyMeet=!f&&$('#onlyMeet')?.checked;
+ const items=f?[...saved].reverse().map(get):POEMS.filter(p=>(!onlyMeet||encounters.has(p.id))&&normalize(p.title+p.author+p.dynasty+p.type+p.tag+p.lines.join('')+(encounters.get(p.id)?.label||'')).includes(q));
  let html='';
  if(!items.length)html=`<div class="empty">${icon(f?'bookmark':'search')}<h3>${f?'还没有收藏':'没有找到相关诗词'}</h3><p>${f?'点一下诗词右上角的书签，就能在这里重读。':'试试别的诗名、作者或诗句。'}</p></div>`;
  else html=`<div class="count">共 ${items.length} ${items.some(p=>p.type==='文')?'篇':'首'}${f?' · 收藏保存在当前浏览器中':''}</div>`+
  items.map(p=>`<div class="item">
  <button data-id="${p.id}" data-action="read"><strong>${esc(p.title)}</strong><span>${p.dynasty} · ${p.author}</span>
- <small>${esc(p.lines.find(l=>normalize(l).includes(q))||p.lines[0])}</small></button>${bookmark(p)}</div>`).join('');
+ <small>${esc(p.lines.find(l=>normalize(l).includes(q))||p.lines[0])}</small></button>${encounterLink(p,"reader")}${bookmark(p)}</div>`).join('');
  $('#results').innerHTML=html
 }
-function library(mode,query=''){
+function library(mode,query='',onlyMeet=false){
  show(mode,bar(mode==='search'?'搜索诗词':'我的收藏')+
- (mode==='search'?`<label class="find">${icon('search')}<input id="query" type="search" aria-label="搜索诗名、作者或诗句" placeholder="搜索诗名、作者或诗句" value="${esc(query)}" autocomplete="off"></label>`:'')+
+ (mode==='search'?`<label class="find">${icon('search')}<input id="query" type="search" aria-label="搜索诗名、作者或诗句" placeholder="搜索诗名、作者或诗句" value="${esc(query)}" autocomplete="off"></label><label class="meet-filter"><input type="checkbox" id="onlyMeet" ${onlyMeet?"checked":""}>只看带「遇」的作品</label>`:'')+
  '<div id="results" aria-live="polite"></div>');
  $('#query')?.addEventListener('input',listResults);
+ $('#onlyMeet')?.addEventListener('change',listResults);
  listResults()
 }
 panel.addEventListener('close',()=>{
@@ -443,6 +542,8 @@ document.addEventListener('click',e=>{
   case 'copy':copyPoem(get(id));break;
   case 'save':toggleFavorite(get(id));break;
   case 'read':reading(get(id));break;
+  case 'pair':reading(get(el.dataset.base),true,false,id);break;
+  case 'switch-pair':if(activeReader)reading(get(activeReader.id),false,false,id,true);break;
   case 'close':panel.close();break;
   case 'return-reader':exitReader();break;
  }
@@ -463,10 +564,12 @@ function midnight(){
  const wait=DAY-mod(Date.now()+8*3600000,DAY)+100;
  setTimeout(midnight,wait)
 }
+const initialEdition=history.state?.edition||(location.search&&Number(new URLSearchParams(location.search).get('edition')));
+if(available(initialEdition))day=initialEdition;
 renderDay();midnight();
-if(location.search){
- const params=new URLSearchParams(location.search),requested=get(params.get('read'));
- if(requested)reading(requested,false,params.get('from')==='atlas');
+if(location.search||history.state?.readingId){
+ const params=new URLSearchParams(location.search),requested=get(params.get('read'))||get(history.state?.readingId);
+ if(requested)reading(requested,false,params.get('from')==='atlas',history.state?.peer??params.get('compare')??'');
 }
 
 // A second visit can use the same URL while the network is unavailable.

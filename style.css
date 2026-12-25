@@ -357,3 +357,39 @@ h3{font:600 1.23rem/1.6 var(--serif);letter-spacing:.07em;margin-bottom:13px;col
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+
+/* Keep the seal and its date together on a single clickable link. */
+.encounter-link{display:inline-flex;align-items:center;gap:9px;font:600 15px/1.3 var(--serif);color:var(--cinnabar);text-decoration:none;border-radius:5px;text-align:left;white-space:nowrap;padding:2px 5px}
+.encounter-link b{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--cinnabar);border-radius:6px 3px 5px 4px;background:var(--grain),var(--cinnabar);box-shadow:inset 0 0 0 2px #f2ddac;color:#fff1d5;font:24px/1 var(--brush);transform:rotate(-4deg);transition:transform .18s}
+.encounter-link small{display:block;font:13px/1.35 var(--serif);letter-spacing:.075em;color:#705339}
+.encounter-link:hover,.encounter-link:focus-visible{background:#a5302110}
+.encounter-link:is(:hover,:focus-visible) b{transform:rotate(0)}
+.item .encounter-link span{display:none}
+.meet-filter{display:flex;gap:7px;align-items:center;margin:16px 28px 0;font:16px var(--serif);color:var(--forest);cursor:pointer;width:fit-content}
+.meet-filter input{width:16px;height:16px;accent-color:var(--cinnabar)}
+.meet-filter+#results{padding-top:13px}
+@media(max-width:1100px){.card-actions .encounter-link span{display:none}}
+@media(max-width:600px){.encounter-link span{display:none}}
+
+.card-actions{align-items:center}
+.card-actions .watch{min-height:40px}
+.card-actions .compare{font-size:.94rem;max-width:100%}
+.compare small{white-space:nowrap;margin-left:4px;font-size:.78rem;color:#655841}
+.pair-head{position:relative;padding:36px 0 24px;overflow:hidden;border-bottom:1px solid var(--line)}
+.pair-head .painting{width:240px;right:0;bottom:-38%;opacity:.45;z-index:0}
+.pair-head h1{font:2.2rem var(--brush);color:var(--forest);letter-spacing:.12em;position:relative}
+.pair-head p,.paired details{font:1.08rem/1.9 var(--serif)}
+.pair-head p{max-width:80%;margin-top:12px;position:relative}
+.related{padding-top:28px}
+.pair-menu{display:flex;gap:8px 12px;flex-wrap:wrap;margin:20px 0}
+.pair-menu button,.paired summary{color:var(--forest);border:1px solid #617f6880;font:1rem/1.55 var(--serif);background:#fff3d942;padding:7px 12px;border-radius:6px;cursor:pointer}
+.pair-menu button[aria-pressed=true]{background:var(--forest);color:#fff2d5}
+.pair-menu button:hover,.paired summary:hover{border-color:var(--cinnabar)}
+.paired{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line);background:#f7edce73}
+.paired-work{padding:28px clamp(16px,2.4vw,38px);min-width:0}
+.paired-work+.paired-work{border-left:1px solid var(--line)}
+.paired-work h2{font:600 clamp(21px,2vw,29px)/1.5 var(--serif);margin-bottom:6px}
+.paired-lines{margin:24px 0;font:500 clamp(18px,1.52vw,23px)/2.05 var(--serif);text-wrap:balance}
+.pair-tools{margin:14px 0}.pair-tools .encounter-link{margin-right:auto}
+.paired details p{font-size:1rem}.paired .pair-verse,.paired h3{color:var(--forest);font-weight:600;margin-top:16px}
+@media(max-width:850px){.paired{grid-template-columns:1fr}.paired-work+.paired-work{border:0;border-top:1px solid var(--line)}.pair-head p{max-width:100%}}
