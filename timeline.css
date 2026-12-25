@@ -12,7 +12,7 @@ main{grid-template-rows:minmax(0,1fr)}
 #eraBar{display:flex;gap:1.4vw;padding:10px var(--pad);border-bottom:1px solid var(--rule);align-items:center}
 #dynasties{display:flex;border:1px solid #53674c91;border-radius:4px}
 #dynasties button{font:23px/34px var(--brush);width:36px}
-#contemporaries{display:grid;flex:1;grid-template-columns:repeat(8,1fr);gap:4px}
+#contemporaries{display:grid;flex:1;grid-template-columns:repeat(10,1fr);gap:4px}
 #contemporaries button{text-align:left;display:flex;align-items:center;justify-content:center;gap:clamp(5px,.66vw,13px);position:relative;white-space:nowrap;border-radius:5px;padding:5px 1px;color:#626753;font-weight:600;font-size:clamp(15px,1.16vw,19px)}
 #contemporaries small{display:block;font:12px/1.6 'Microsoft YaHei',sans-serif;color:#68705b}
 #contemporaries .portrait{--size:clamp(30px,2.85vw,47px);filter:sepia(.4) grayscale(.6);opacity:.62}
@@ -100,7 +100,7 @@ input:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-o
 .chronology p{line-height:1.7;font-size:15px;margin-top:4px}
 .pin.active i .portrait,.pin.active:hover i .portrait{--size:44px;position:absolute;display:block;top:auto;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);border-radius:50%;background:#e8d3a6 url(art/poets.webp) no-repeat;background-size:400% 400%;box-shadow:0 0 0 2px #fff2cf,0 0 0 4px var(--red)}
 .pin.active:hover i,.pin.active:focus-visible i{transform:none}
-@media(max-width:1250px){
+@media(max-width:1410px){
  #eraBar{gap:1vw;padding-inline:1.5vw}
  #contemporaries button{gap:5px;font-size:15px}
  #contemporaries small{font-size:11px}
@@ -141,7 +141,7 @@ input:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-o
  #timeDock{position:sticky;bottom:0}
  #timeRail{order:2;flex-basis:100%;margin:0 16px}
  .timing{display:flex;margin-left:auto}
- #contemporaries{grid-template-columns:repeat(4,1fr)}
+ #contemporaries{grid-template-columns:repeat(5,1fr)}
  #living{min-height:240px;max-height:55vh;flex-basis:auto}
  #scaleMarks b{font-size:12px}
 }
@@ -359,3 +359,20 @@ a.verseLine:hover,.chapterList button:hover,.chapterList button[aria-current=tru
 
 .encounter #eraStamp{letter-spacing:.02em;font-size:14px}
 .encounter .meetBio.absent button:after{display:none}
+
+.meetBio .meetLine{margin:7px 0 0;padding:5px 12px}
+.meetBio .meetLine small{color:var(--thread)}
+@media(min-width:1061px) and (max-width:1200px){
+ #contemporaries .portrait{--size:25px}
+ #contemporaries button{gap:3px}
+ #yearCity{width:100px}
+}
+
+@media(max-height:850px){
+ .is-topic .meetBio{padding:6px 0}
+ .is-topic .meetBio button{display:flex}
+ .is-topic .meetBio .meetLine{margin-top:4px;padding:3px 9px}
+ .is-topic .meetLine span{line-height:1.35;margin-top:0}
+ .is-topic .meetBio p{line-height:1.5;margin-top:3px}
+ .is-topic .meetStory{padding:7px 0}
+}

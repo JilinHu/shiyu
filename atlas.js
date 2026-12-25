@@ -87,7 +87,11 @@ function entry({poet:p,stop:s,index:i},n){
  return `<article class="${!city&&step===i?'current':''}">
  <button class="stage" data-poet="${e(p.name)}" data-step="${i}" title="${city?'查看'+e(name)+'的生平':'在地图上定位'}"><i>${n+1}</i><time>${e(s.year)}</time>${city?portrait(p.name):''}<strong>${e(name)}${city?' ›':''}</strong><small>${e(note)}</small></button>
  <h3>${e(s.state)}</h3><p>${e(s.event)}</p>${s.works.map(piece).join('')}
- ${city?`<button class="to-city" data-poet="${e(p.name)}" data-step="${i}">查看${e(p.name)}的生平 ›</button>`:`<button class="to-city" data-city="${e(s.city)}">在${e(cityLabel(places.get(s.city),viewYear))}写诗的 ${places.get(s.city).names.size} 位诗人 ›</button>`}</article>`
+ ${city?`<button class="to-city" data-poet="${e(p.name)}" data-step="${i}">查看${e(p.name)}的生平 ›</button>`:`<button class="to-city" data-city="${e(s.city)}">到过${e(cityLabel(places.get(s.city),viewYear))}的 ${places.get(s.city).names.size} 位诗人 ›</button>`}</article>`
+}
+function poetLinks(name){
+ const list=pairChoices.filter(([a,b])=>a===name||b===name);
+ return list.length?'<div class="poetLinks">'+list.map(([a,b,y,label])=>`<button data-duo="${a},${b}" data-at="${y}">与${a===name?b:a} · ${label} ›</button>`).join('')+'</div>':''
 }
 function show(){
  const q=new URLSearchParams(location.hash.slice(1));
@@ -110,7 +114,7 @@ function show(){
  const backLabel=q.has('solo')?'回到'+q.get('solo')+'行迹':at?'回到 '+at+' 年':previous?'回到'+previous:'年代演示';
  $('#intro').innerHTML=city?
  `<h2>${e(heading)}${heading===city.city?"":"<small>今"+e(city.city)+"</small>"}<button id="return">‹ ${e(backLabel)}</button></h2><p>${city.names.size} 位诗人 · ${city.rows.reduce((n,r)=>n+r.stop.works.length,0)} 篇　${e([...city.names].join("、"))}</p>`:
- `<div class="bioHead">${portrait(poet.name)}<div><h2><b>${poet.era}</b>${e(poet.name)}<small>${e(poet.life)}</small></h2>${journeyButton(poet.name)}<button class="birthJump" data-year="${chronicle.life(poet.name).birth}" data-person="${poet.name}">从出生年看同代人 ›</button></div></div><p>${e(poet.intro)}</p>`;
+ `<div class="bioHead">${portrait(poet.name)}<div><h2><b>${poet.era}</b>${e(poet.name)}<small>${e(poet.life)}</small></h2>${journeyButton(poet.name)}<button class="birthJump" data-year="${chronicle.life(poet.name).birth}" data-person="${poet.name}">从出生年看同代人 ›</button></div></div><p>${e(poet.intro)}</p>${poetLinks(poet.name)}`;
  const rows=city?city.rows:poet.stops.map((stop,index)=>({stop,index,poet}));
  list.innerHTML=(city?'':chronicle.biography(poet.name))+rows.map(entry).join('');
  $('#legend').textContent=city?heading+' · '+city.names.size+' 位诗人':poet.name+' · 精选 '+poet.stops.length+' 站';

@@ -12,7 +12,7 @@ const topicBooks={
   scenes:{
    755:['范阳起兵，归路将断','范阳','冬天，安禄山在范阳起兵。沿着他南下的方向看，杜甫刚刚从长安赶到奉先，李白还在江南，王维往来于京城与辋川。'],
    756:['一城陷落，三人离散','长安','叛军攻破潼关，玄宗入蜀。杜甫被押进长安，王维被带往洛阳。远在庐山的李白，也将因一次选择卷进战局。',['洛阳','潼关','长安']],
-   757:['两京收复，故人何在','长安','《春望》写在春天。要等到秋天，唐军才先后收复长安、洛阳。王维等候处置，李白却在浔阳身陷囹圄。',['长安','洛阳']],
+   757:['两京收复，故人何在','长安','春天长安仍陷，入秋后唐军先后收复长安、洛阳。',['长安','洛阳']],
    758:['兵围相州','相州','秋天，唐军围攻相州。长安已经收复，往东的道路仍不太平。杜甫向东探亲，李白却沿长江西行。'],
    759:['天末，一封寄不出的信','相州','春天唐军在相州溃退，秋天洛阳再度失守。杜甫在秦州问李白近况，远方的友人已遇赦东归。',['相州','洛阳']],
    760:['洛阳与浣花溪','洛阳','史思明移军洛阳城。千里之外，杜甫在成都安顿下来。一首《江村》，写的尽是失而复得的日常。'],
@@ -43,47 +43,49 @@ const topicBooks={
 const warLives={
  755:['客居秋浦，把炉火和白发写入组诗。','归家探亲，得知幼子饿死。','往来长安与辋川，和裴迪唱和。'],
  756:['携家避居庐山，后入永王幕府。','安顿妻儿后被俘，在长安写《月夜》。','被俘送往洛阳，闻乐写下凝碧池诗。'],
- 757:['永王兵败，受牵连入狱。','春困长安，四月逃到凤翔。','两京收复后受审，获从轻处置。'],
- 758:['流放夜郎，途经江夏。','外放华州，岁末东行探亲。','重回朝廷任职。'],
+ 757:['年初随永王东下，兵败后在浔阳入狱。','春困长安，四月逃到凤翔。','因旧诗及弟弟求情，获从轻处置。'],
+ 758:['流放夜郎，途经江夏。','外放华州，岁末东行探亲。','重回朝廷，与贾至等人唱和早朝诗。'],
  759:['流放途中遇赦，秋登岳阳楼。','辞官西去，秋居秦州，入冬赴蜀。','在长安任职，渐升中书舍人。'],
  760:['顺江东下，再游庐山。','在浣花溪畔建起草堂。','升任尚书右丞，人称王右丞。'],
  761:['有意投军，途中因病折回。','安居草堂，春夜听雨。','临终前写信与亲友道别。'],
  762:['病中托付诗稿，卒于当涂。','离开成都，流寓梓州一带。'],
  763:[null,'在梓州听闻捷报，动了还乡的念头。']
 };
-const faceToFace=new Set([744,745,815,826,836,1084,1203]);
+const faceToFace=new Set([730,744,745,803,815,826,836,1061,1077,1084,1097,1100,1203]);
 function encounterLinks(y,pair){
  const book=Object.entries(topicBooks).find(([,b])=>y>=b.first&&y<=b.last);
  const dual=pair?`<button data-duo="${pair}" data-at="${y}">对照${pair.join('与')}的行迹 ›</button>`:'';
+ const other=parallelChapters[y]?.pair;
+ const parallel=other?`<button data-duo="${other}" data-at="${y}">${other.join('与')} · ${parallelChapters[y].title} ›</button>`:'';
  const topic=book?`<button data-book="${book[0]}" data-at="${y}">进入专题 · ${book[1].name} ›</button>`:'';
- return dual||topic?`<div class="meetLinks">${dual}${topic}</div>`:''
+ return dual||topic||parallel?`<div class="meetLinks">${dual}${parallel}${topic}</div>`:''
 }
 
 const pairChoices=[
- ['李白','杜甫',744,'洛阳初逢'],['柳宗元','刘禹锡',815,'衡阳赠别'],
+ ['李白','杜甫',744,'洛阳初逢'],
+ ['白居易','元稹',803,'元白相识'],['李白','孟浩然',730,'黄鹤楼送别'],['苏轼','苏辙',1077,'徐州中秋'],
+ ['杜甫','高适',761,'人日寄诗'],['李白','高适',744,'梁宋同游'],['苏轼','秦观',1100,'海康话别'],
+ ['柳宗元','刘禹锡',815,'衡阳赠别'],
  ['白居易','刘禹锡',826,'扬州唱和'],['苏轼','王安石',1084,'江宁访友'],
  ['陆游','辛弃疾',1203,'山阴相聚'],['欧阳修','苏轼',1057,'汴京知遇']
 ];
 const extraVerses={
- 756:[['王维','秋槐叶落空宫里，凝碧池头奏管弦。','凝碧池诗']],
  759:[['李白','云间连下榻，天上接行杯。','与夏十二登岳阳楼','MT01'],['杜甫','露从今夜白，月是故乡明。','月夜忆舍弟','A23']],
  760:[['杜甫','老妻画纸为棋局，稚子敲针作钓钩。','江村','H6']],
- 761:[['杜甫','随风潜入夜，润物细无声。','春夜喜雨','A15']],
  810:[['柳宗元','孤舟蓑笠翁，独钓寒江雪。','永州时期 · 江雪','B16']]
 };
 const verseNotes={
  '与李十二白同寻范十隐居':'白天携手，醉后同被。杜甫把友谊写进两个人怎么度过一天。',
  '鲁郡东石门送杜二甫':'临别时还在问下一回何时能同饮。后来两人都在诗里惦记这杯酒。',
  '春日忆李白':'杜甫想再和李白对饮，一起细谈文章。一个“重”字，把眼前的思念牵回东鲁。',
- '自京赴奉先县咏怀五百字':'还没看清家中的情形，哭声已经传到门口。写到这里，路上所见的贫富悬殊落在了诗人自己家中。',
- '凝碧池诗':'王维身在洛阳，听说昔日宫廷乐工被迫为叛军奏乐。宫里飘着落叶，池边却仍传来管弦声。'
+ '自京赴奉先县咏怀五百字':'还没看清家中的情形，哭声已经传到门口。写到这里，路上所见的贫富悬殊落在了诗人自己家中。'
 };
 
-function yearRecord(p,life,y){
+function yearRecord(p,life,y,site){
  const {birth,death,events}=life;
  const here=events.filter(r=>r[0]<=y&&r[1]>=y);
- const featured={744:'洛阳',805:'永州',815:'衡阳',826:'扬州',1084:'南京',1186:'杭州'}[y];
- const main=here.find(r=>r[3]===featured)||here.slice().sort((a,b)=>(a[1]-a[0])-(b[1]-b[0])||a[7]-b[7])[0];
+ const featured={730:'武汉',744:'洛阳',805:'永州',815:'衡阳',826:'扬州',1061:'郑州',1084:'南京',1097:'雷州',1100:'雷州',1186:'杭州'}[y];
+ const main=here.find(r=>r[2]===site)||here.find(r=>r[3]===featured)||here.slice().sort((a,b)=>(a[1]-a[0])-(b[1]-b[0])||a[7]-b[7])[0];
  return {name:p.name,p,birth,death,main,here,last:events.findLast(r=>r[1]<y),next:events.find(r=>r[0]>y)}
 }
 
@@ -94,11 +96,18 @@ function makeEncounter(q,life){
  if(!names||(!book&&names.length!==2)||new Set(names).size!==names.length||!names.every(n=>life(n)))return null;
  const people=names.map(n=>poets.find(p=>p.name===n)),lives=names.map(life);
  const first=book?.first??Math.min(...lives.map(l=>l.birth)),last=book?.last??Math.max(...lives.map(l=>l.death));
- const meetings=chapterYears.filter(y=>chapters[y].pair?.every(n=>names.includes(n)));
+ const stories=new Map();
+ if(!book)for(const [y,c] of [...Object.entries(chapters),...Object.entries(parallelChapters)]){
+  if(c.pair?.every(n=>names.includes(n)))stories.set(+y,c)
+ }
+ if(!book&&names.includes('杜甫')&&names.includes('高适')){
+  stories.set(744,{...parallelChapters[744],pair:names,story:'年轻的杜甫和高适与李白同游梁宋。再往后看，等这两位朋友都到蜀中，写进信里的已是思乡和对来年的牵挂。'})
+ }
+ const meetings=[...stories.keys()].sort((a,b)=>a-b);
  const together=Math.max(...lives.map(l=>l.birth)),endTogether=Math.min(...lives.map(l=>l.death));
 
  const active=(l,y)=>y>=l.birth&&y<=l.death;
- const records=y=>people.flatMap((p,i)=>active(lives[i],y)?[yearRecord(p,lives[i],y)]:[]);
+ const records=y=>people.flatMap((p,i)=>active(lives[i],y)?[yearRecord(p,lives[i],y,stories.get(y)?.site)]:[]);
  // Shared map anchors can represent several places. Compare the original
  // records, and never infer a personal meeting from proximity.
  const shared=rows=>rows.length===2&&rows[0].main&&rows[1].main&&rows[0].main[2]===rows[1].main[2]&&rows[0].main[3]===rows[1].main[3];
@@ -117,14 +126,14 @@ function makeEncounter(q,life){
  for(const l of lives){stops.add(l.birth);stops.add(l.death)}
  if(book)for(const y of Object.keys(book.scenes))stops.add(+y);
  const dates=[...stops].filter(y=>y>=first&&y<=last).sort((a,b)=>a-b);
- const milestones=meetings.map(y=>[y,chapters[y].site+chapters[y].kind]).concat(common);
+ const milestones=meetings.map(y=>[y,stories.get(y).site+stories.get(y).kind]).concat(common);
  if(!book)for(const l of lives)milestones.push([l.birth,l.name+'生'],[l.death,l.name+'卒']);
  const highlights=book?.marks||milestones.slice(0,5).sort((a,b)=>a[0]-b[0]);
  const tracks=lives.map((l,i)=>{
   const route=[];
   for(let y=first;y<=last;y++){
    if(!active(l,y))continue;
-   const {main}=yearRecord(people[i],l,y);
+   const {main}=yearRecord(people[i],l,y,stories.get(y)?.site);
    if(!main)continue;
    const {x,y:py}=mapPoint(main),prev=route.at(-1);
    if(prev&&prev.x===x&&prev.y===py){prev.until=y;continue}
@@ -139,7 +148,7 @@ function makeEncounter(q,life){
  const title=book?.name||names.join('与');
  const degree=n=>'tone'+names.indexOf(n);
  const scene=y=>{
-  if(!book)return meetings.includes(y)?chapters[y]:null;
+  if(!book)return stories.get(y)||null;
   const r=book.scenes[y];
   if(!r)return null;
   const [title,site,world,sites=[site]]=r;
@@ -171,7 +180,7 @@ function makeEncounter(q,life){
  function render(y,rows,focus,dated){
   const c=scene(y),same=shared(rows);
   const both=together<=endTogether;
-  const encounter=!!c&&faceToFace.has(y);
+  const encounter=!!c&&!book&&!c.apart&&faceToFace.has(y);
   const headline=c?.title||(same?'同在'+rows[0].main[2]:book?book.name+'之后':!both?'不同时代的两个人':rows.length===2?'同一年，两处人生':rows[0]?.name+'的行迹');
   const text=c?(book?c.world:c.story):same?'这一年，两人的行踪都指向这里。是否见过面，尚无确切记录。':!book&&!both?'两人生活的年代没有重叠。播放时会越过空白年代，先后展示两段人生。':'';
   $('#yearIntro').innerHTML=`<div class="kicker">${title}<span>公元 ${y} 年</span></div><h2>${encounter?'<em class="meetSeal">遇</em>':''}${headline}</h2>`;
@@ -180,8 +189,8 @@ function makeEncounter(q,life){
   $('#eraStamp').dataset.jump=next?.[0]||home;
   document.title=title+' · '+y+'年 · 诗遇';
   const chosen=book?chapters[y]:c;
-  const verses=[...(chosen?.lines||[]),...(extraVerses[y]||[])].filter(([n])=>names.includes(n));
-  const lines=verses.map(([n,line,label,id])=>{
+  const verses=[...(chosen?.lines||[]),...(book||c?extraVerses[y]||[]:[])].filter(([n])=>names.includes(n));
+  const lines=author=>verses.filter(([n])=>n===author).map(([n,line,label,id])=>{
    const note=verseNotes[label.split(' · ').at(-1)];
    const inner=`<small>${n} · ${label}${id?'　解读 ›':note?'　赏读 ﹀':''}</small><span>${line}</span>`;
    if(id)return `<a class="meetLine ${degree(n)}" data-work="${id}" href="./?read=${id}&amp;from=atlas${hash(y,focus)}">${inner}</a>`;
@@ -195,12 +204,13 @@ function makeEncounter(q,life){
    const age=!row?'':y===l.birth?'出生':y===l.death?'卒年':'约 '+(y-l.birth)+' 岁';
    const desc=book?.war&&row&&focus!==n?warLives[y][i]:!row?'':!r?'最后记录在 '+row.last[1]+' 年的'+row.last[2]+'。':row.here.map(s=>s[6]).join('');
    const links=r&&(!book?.war||focus===n)?row.p.stops.filter(s=>row.here.some(a=>a[3]===s.city)&&dated(s).includes(y)).flatMap(s=>s.works).filter(w=>!verses.some(v=>v[3]===w.id)).map(w=>`<a class="quickRead" data-work="${w.id}" href="./?read=${w.id}&amp;from=atlas${hash(y,focus)}">《${e(w.title)}》解读 ›</a>`).join(''):'';
-   return `<section class="meetBio tone${i} ${focus===n?'chosen':''} ${row?'':'absent'}" data-row="${n}"><button ${action} aria-expanded="${focus===n}">${portrait(n)}<strong>${n}</strong><small>${age}</small><b>${place}</b></button>${desc?'<p>'+e(desc)+'</p>':''}${links}</section>`
+   return `<section class="meetBio tone${i} ${focus===n?'chosen':''} ${row?'':'absent'}" data-row="${n}"><button ${action} aria-expanded="${focus===n}">${portrait(n)}<strong>${n}</strong><small>${age}</small><b>${place}</b></button>${desc?'<p>'+e(desc)+'</p>':''}${lines(n)}${links}</section>`
   }).join('');
   const bridge=book?names.slice(0,2):null;
+  const related=book?.war&&y===757?'<button data-duo="李白,高适" data-at="757">同游梁宋的李白与高适，为何各在一方？ ›</button>':'';
   const link=book?`<button data-duo="${bridge}" data-at="${y}">对照${bridge.join('与')}的一生 ›</button>`:
    Object.entries(topicBooks).filter(([,b])=>names.every(n=>b.names.includes(n))).map(([id,b])=>`<button data-book="${id}" data-at="${y}">走进专题 · ${b.name} ›</button>`).join('');
-  $('#living').innerHTML=`<div class="meetBody">${text?'<p class="meetStory">'+text+'</p>':''}${book?.war?cards+lines:lines+cards}<div class="meetLinks">${link}</div></div>`;
+  $('#living').innerHTML=`<div class="meetBody">${text?'<p class="meetStory">'+text+'</p>':''}${cards}<div class="meetLinks">${related}${link}</div></div>`;
   $('#living').scrollTop=0;
   if(focus){const row=$('#living').querySelector('[data-row="'+focus+'"]');if(row)row.scrollIntoView?.({block:'nearest'})}
   $('#legend').innerHTML=names.map((n,i)=>`<span class="routeKey tone${i}">${n}</span>`).join('');

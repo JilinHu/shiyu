@@ -1,8 +1,9 @@
 'use strict';
 // Portrait positions belong to the painting, independently of the roster order.
-const painted=['李白','杜甫','白居易','王维','刘禹锡','李商隐','孟浩然','柳宗元','苏轼','陆游','辛弃疾','李清照','欧阳修','王安石','黄庭坚','范仲淹'];
+const painted=['李白','杜甫','白居易','王维','刘禹锡','李商隐','孟浩然','柳宗元','苏轼','陆游','辛弃疾','李清照','欧阳修','王安石','黄庭坚','范仲淹','元稹','高适','苏辙','秦观'];
 function portrait(name){
  const k=painted.indexOf(name);
+ if(k>=16)return `<span class="portrait" aria-hidden="true" style="background-image:url(art/peers.webp);background-size:200% 200%;background-position:${k%2*100}% ${Math.floor((k-16)/2)*100}%"></span>`;
  return `<span class="portrait" aria-hidden="true" style="background-position:${(k%4)*100/3}% ${Math.floor(k/4)*100/3}%"></span>`
 }
 function makeChronicle(){
