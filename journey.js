@@ -215,14 +215,15 @@ function makeMapMotion(){
   routeMarkup=svg.innerHTML='';cityMarkup=citiesLayer.innerHTML='';regionMarkup=regionsLayer.innerHTML=''
  }
  function prepare(ms){requested=ms}
- function plot(records,focus,year,trip){
+ function plot(records,focus,year,trip,lens){
+  eventWash(lens,year);
   const sameView=target&&target.view.zoom===zoom&&target.view.ox===ox&&target.view.oy===oy;
   const previous=sameView&&!trip&&!target.trip?target.dots:null;
-  const layout=layoutYearPins(records,year,trip,previous);
+  const layout=layoutYearPins(records,year,trip,previous,lens);
   if(cityMarkup!==layout.core.html)citiesLayer.innerHTML=cityMarkup=layout.core.html;
   if(regionMarkup!==layout.regions)regionsLayer.innerHTML=regionMarkup=layout.regions;
   if(target?.badge!==layout.badge)$('#storySite').innerHTML=layout.badge;
-  const goal={...layout,focus,year,trip,index:trip?.i??0,view:{zoom,ox,oy}};
+  const goal={...layout,focus,year,trip,lens,index:trip?.i??0,view:{zoom,ox,oy}};
   const changed=target&&(target.index!==goal.index||target.year!==year);
   if(changed&&live&&requested>0){
    cancelAnimationFrame(frame);frame=0;previousTime=null;elapsed=0;frozen=false;
@@ -256,7 +257,7 @@ function makeMapMotion(){
   if(span&&frozen){frozen=false;frame=requestAnimationFrame(tick)}
  }
  function render(){
-  const {focus,year,trip,index}=target;
+  const {focus,year,trip,index,lens}=target;
   const f=span?clamp(elapsed/span,0,1):1;
   const t=f*f*(3-2*f);
   const from=span?origin:target;
@@ -303,12 +304,12 @@ function makeMapMotion(){
    const detail=unknown?'行踪待考，上次记录在 '+pin.last[1]+' 年的'+place:
     moving?'往'+pin.destination:place+(approx?'，时间或地点存疑':'');
    const info=name+' · '+detail+(outside?'，位于当前视野外':'');
-   const cls=['facePin',approx&&'uncertain',unknown&&'unlocated',red&&'red',moving&&'inTransit'].filter(Boolean).join(' ');
+   const cls=['facePin',approx&&'uncertain',unknown&&'unlocated',red&&!lens&&'red',lens?.degree(name),moving&&'inTransit'].filter(Boolean).join(' ');
    const badge=unknown?'?':born?'生':'';
    const location=unknown?'上次在'+place:moving?'往'+pin.destination:place;
    pins.push({name,cls,cx,cy,info,pick,alpha,badge,location});
   }
-  const ink=trail?.svg??townGuides(now,focus);
+  const ink=trail?.svg??((lens?encounterInk(lens,year,now,from.year,t):'')+townGuides(now,focus));
   if(routeMarkup!==ink)svg.innerHTML=routeMarkup=ink;
   paintPoetPins(pins);
   const prior=trail?trail.pastNames(now[0],target.core.hubs,target.cityBounds):'';

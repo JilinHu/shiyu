@@ -60,7 +60,7 @@ function openCity(name){
   to.set('at',at);
   const solo=chronicle.journey?.name||q.get('solo');
   if(solo){to.set('solo',solo);to.set('stop',chronicle.journey?chronicle.journey.i+1:q.get('stop'))}
-  if(q.has('focus'))to.set('focus',q.get('focus'))
+  for(const k of ['focus','pair','topic','tracks'])if(q.has(k))to.set(k,q.get(k))
  }
  location.hash=to
 }
@@ -72,7 +72,7 @@ function cityBack(){
   if(q.has('solo')){
    to.set('journey',q.get('solo'));to.set('stop',q.get('stop'))
   }
-  if(q.has('focus'))to.set('focus',q.get('focus'));
+  for(const k of ['focus','pair','topic','tracks'])if(q.has(k))to.set(k,q.get(k));
   location.hash=to
  }else openPoet(previous,lastStep)
 }

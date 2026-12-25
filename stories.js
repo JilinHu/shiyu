@@ -159,7 +159,7 @@ function chapterIndex(year,filter){
 function chapterText(year){
  const c=chapters[year],[,period,intro]=periodAt(year);
  const near=[chapterYears.findLast(y=>y<year),chapterYears.find(y=>y>year)].filter(y=>y&&(y<989)===(year<989));
- if(!c)return `<section class="chapter overview"><h3>${period} · 时代背景</h3><p>${intro}</p><div class="chapterList">${near.map(jumpStory).join('')}</div></section>`;
+ if(!c)return `<section class="chapter overview"><h3>${period} · 时代背景</h3><p>${intro}</p>${encounterLinks(year)}<div class="chapterList">${near.map(jumpStory).join('')}</div></section>`;
  const pair=c.pair?.map(n=>`<button data-find="${n}" title="查看${n}当年的行踪">${portrait(n)}${n}</button>`).join(`<span class="tie${c.apart?' far':''}">${c.kind}</span>`);
  const lines=(c.lines||[]).map(([name,quote,label,id])=>{
   const text=c.echo?e(quote).replace(c.echo,'<mark>'+c.echo+'</mark>'):e(quote);
@@ -170,14 +170,13 @@ function chapterText(year){
  <h3><b>${c.site}</b> ${period}${pair?'':' · '+c.kind}</h3><p>${c.world}</p>
  ${pair?'<div class="pair">'+pair+'</div>':''}
  ${lines?'<div class="verseLines">'+lines+'</div>':''}
- <p class="readingNote">${c.story}</p>
+ <p class="readingNote">${c.story}</p>${encounterLinks(year,c.pair)}
  <div class="chapterList"><h3>接着读</h3>${c.more.map(jumpStory).join('')}</div></section>`
 }
 
 // A point identifies the event, independently of the positions of the poets.
 // Avoid inferring meetings from shared coordinates, especially in uncertain years.
-function storyLocation(year,dots,hubs){
- const c=chapters[year];
+function storyLocation(year,dots,hubs,c=chapters[year]){
  if(!c)return;
  const pt=c.at?screen(point(...c.at)):hubs.find(h=>h.name===c.site)||dots.find(d=>!d.unknown&&d.place===c.site);
  if(pt&&pt.x>0&&pt.y>0&&pt.x<width&&pt.y<height)return {x:pt.x,y:pt.y,c}

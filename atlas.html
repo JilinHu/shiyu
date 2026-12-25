@@ -8,13 +8,14 @@
 <link rel="preload" as="image" href="art/geography.webp">
 <link rel="preload" as="image" href="art/poets.webp">
 <link rel="stylesheet" href="atlas.css?v=9">
-<link rel="stylesheet" href="timeline.css?v=16">
+<link rel="stylesheet" href="timeline.css?v=17">
 <script src="atlas-data.js?v=9" defer></script>
 <script src="atlas-years.js?v=9" defer></script>
-<script src="stories.js?v=16" defer></script>
-<script src="journey.js?v=16" defer></script>
-<script src="timeline.js?v=16" defer></script>
-<script src="atlas.js?v=16" defer></script>
+<script src="stories.js?v=17" defer></script>
+<script src="journey.js?v=17" defer></script>
+<script src="encounters.js?v=17" defer></script>
+<script src="timeline.js?v=17" defer></script>
+<script src="atlas.js?v=17" defer></script>
 </head>
 <body>
 <header>
@@ -23,6 +24,8 @@
   <div class="modes" aria-label="地图视图">
    <button id="yearsMode"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>年代演示</button>
    <button id="peopleMode"><svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Zm6-3v15m6-12v15"/></svg>诗人行迹</button>
+   <button id="compareMode"><svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><path d="M1 19v-2a6 6 0 0 1 12 0v2m1-7a6 6 0 0 1 9 5v2"/></svg>双人行迹</button>
+   <button id="topicMode"><svg viewBox="0 0 24 24"><path d="M4 22V3m0 1c6-6 10 5 16 0v11c-6 5-10-6-16 0"/></svg>时代专题</button>
   </div>
   <a class="home" href="./">‹　返回今日诗词</a>
 </header>
@@ -32,6 +35,7 @@
   <button id="restartJourney"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1.2 7M4 4v6h6"/></svg>从头播放</button>
   <button id="exitJourney">回到年代演示 ›</button>
 </div>
+<div id="encounterBar"></div>
 <div id="eraBar">
   <div id="dynasties"><button data-era="唐">唐</button><button data-era="宋">宋</button></div>
   <div id="contemporaries" aria-label="同代诗人"></div>
@@ -51,6 +55,7 @@
  <section class="left" aria-label="唐宋诗人行迹图">
   <div id="land">
    <div id="terrain"></div>
+   <div id="eventWash" aria-hidden="true"></div>
    <div id="regions" aria-hidden="true"></div>
    <svg id="routes" aria-hidden="true"></svg>
    <div id="mapCities" aria-label="主要城市"></div>

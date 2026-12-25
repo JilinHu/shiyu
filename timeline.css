@@ -285,3 +285,77 @@ a.verseLine:hover,.chapterList button:hover,.chapterList button[aria-current=tru
 
 .time-view:not(.in-journey) .facePin:is(:hover,:focus-visible){z-index:4}
 .time-view:not(.in-journey) .facePin:is(:hover,:focus-visible):after{content:attr(data-where);position:absolute;left:calc(100% + 4px);bottom:0;line-height:20px;font-size:14px;background:var(--pine);color:#fff1d3;padding:0 5px;border-radius:4px;pointer-events:none}
+
+/* Encounters use the same paper, clock, and portrait sheet as the atlas. */
+#encounterBar,.encounter #eraBar,.encounter #chapterBar{display:none}
+.encounter #encounterBar{display:flex;flex:none;align-items:center;gap:18px;padding:8px var(--pad);min-height:58px;border-bottom:1px solid var(--rule)}
+.tone0{--thread:#11665c}.tone1{--thread:#a23c25}.tone2{--thread:#53436e}
+.facePin:is(.tone0,.tone1,.tone2){--rim:var(--thread)}
+.encounter .facePin[aria-pressed=true] .portrait{box-shadow:0 0 0 4px #fff4d3,0 0 0 6px var(--thread)}
+.pickPoet,.viewActions,.meetBio button,.bookPick,.routeKey{display:inline-flex;align-items:center;gap:10px}
+.pickPoet select{width:105px;color:var(--thread);border-color:var(--thread);font-weight:600;background:#fff6d340}
+.pickPoet .portrait,.meetBio .portrait{--size:34px;box-shadow:0 0 0 1px #fff0c8,0 0 0 2.5px var(--thread)}
+.meetSeal{font:21px var(--brush);background:var(--red);color:#fff5da;padding:2px 5px 1px;border-radius:3px;transform:rotate(-5deg)}
+#matchChoice{width:214px;font-size:15px;margin-left:8px}
+.viewActions{margin-left:auto}
+.viewActions button,.bookPick{padding:7px 14px;border:1px solid var(--rule);border-radius:4px;font-size:15px;white-space:nowrap}
+.bookPick{letter-spacing:.08em;font-size:17px}
+.bookPick small{font:14px Georgia;letter-spacing:0;opacity:.85}
+.bookPick[aria-pressed=true],#startEncounter{background:var(--pine);color:#fff2d4}
+#tracksSwitch:before{content:"";display:inline-block;vertical-align:3px;width:14px;border-top:2px dashed currentColor;margin-right:7px}
+#tracksSwitch[aria-pressed=true]{background:#24665419;border-color:var(--pine);color:var(--pine)}
+#startEncounter:hover,.bookPick:hover{box-shadow:0 0 0 1px var(--pine)}
+#eventWash{position:absolute;inset:0;pointer-events:none}
+#eventWash i{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#b13720a1 0 3%,#ae2e1e7a 5%,#c8412833 44%,transparent 70%);animation:diffuse .9s ease-out both}
+#eventWash i:before,#eventWash i:after{content:"";position:absolute;inset:40%;border-radius:50%;border:1.4px solid #9b321dd9}
+#eventWash i:after{inset:31%;border-color:#aa462d85}
+@keyframes diffuse{from{opacity:.3;scale:.83}to{opacity:1;scale:1}}
+.memoryPath{fill:none;stroke:var(--thread);stroke-linecap:round;stroke-width:2.1}
+.encounter .legend{padding:7px 12px;gap:10px;font-size:14px}
+.encounter #legend{display:flex;gap:12px;padding-right:10px}
+.routeKey{color:var(--thread);gap:5px}
+.routeKey:before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.meetBody{padding:0 6.4% 18px}
+.meetStory,.meetBio p,.meetLine p{font-size:clamp(15px,1.08vw,18px);line-height:1.8;letter-spacing:.018em}
+.meetStory{padding:14px 0 8px}
+.meetLine{display:block;color:var(--thread);border-left:2px solid currentColor;margin:10px 0 14px;padding:8px 12px;background:linear-gradient(to right,#b2905321,transparent)}
+.meetLine small{display:block;font-size:14px;line-height:1.6}
+.meetLine span{display:block;font:clamp(19px,1.4vw,24px)/1.5 var(--brush);color:var(--ink);margin-top:3px}
+.meetLine p{margin-top:5px;color:var(--ink)}
+.meetLine summary{cursor:pointer;list-style:none}
+.meetLine:is(a,details):hover{background-color:#ac965415}
+.meetBio{border-top:1px solid var(--rule);padding:14px 0}
+.meetBio button{width:100%;text-align:left;color:var(--thread)}
+.meetBio strong{font:22px var(--brush)}
+.meetBio b{font-weight:600;margin-left:auto;font-size:16px;text-align:right}
+.meetBio small{color:var(--muted);font-size:14px}
+.meetBio p{margin-top:8px}
+.meetBio.chosen{background:#b2914815;box-shadow:0 0 0 7px #b2914815}
+.meetBio.absent button{filter:grayscale(.65);opacity:.72}
+.meetLinks button{color:var(--red);font-weight:600;padding:8px 0}
+@media(max-height:800px){
+ .encounter #encounterBar{min-height:52px;padding-block:6px}
+ .meetBio{padding:10px 0}.meetBio p{margin-top:5px;line-height:1.62}
+ .meetStory{padding-top:10px;line-height:1.65}
+ .meetLine{margin:5px 0 10px;padding-block:5px}
+}
+@media(max-width:1170px){
+ .modes button{padding:6px 9px}.modes{margin-left:0}
+ .encounter #encounterBar{gap:12px;flex-wrap:wrap}
+ .bookPick,.viewActions button{padding:6px 9px}
+ .encounter #moments button{font-size:13px;padding-inline:2px}
+}
+@media(prefers-reduced-motion:reduce){#eventWash i{animation:none}}
+
+.meetBio button:disabled{cursor:default}
+.meetBio button:not(:disabled):after{content:"﹀";font-size:12px}
+.meetBio.chosen button:after{transform:rotate(180deg)}
+.meetLinks{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:15px}
+.meetLinks button:hover{text-decoration:underline}
+.encounter #yearIntro .meetSeal{flex:none;font-style:normal;animation:impress .65s ease-out both}
+@keyframes impress{from{opacity:0;transform:scale(1.25) rotate(-12deg)}to{opacity:1;transform:rotate(-5deg)}}
+@media(max-height:800px){.is-topic .meetBio{padding:8px 0}.is-topic .meetBio .portrait{--size:29px}.is-topic .meetBio p{margin-top:4px}.is-topic .meetStory{padding:9px 0}}
+@media(prefers-reduced-motion:reduce){.encounter #yearIntro .meetSeal{animation:none}}
+
+.encounter #eraStamp{letter-spacing:.02em;font-size:14px}
+.encounter .meetBio.absent button:after{display:none}

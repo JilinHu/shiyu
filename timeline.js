@@ -18,7 +18,7 @@ function makeChronicle(){
  const range=$('#yearRange'),input=$('#yearField'),play=$('#playYears'),rate=$('#rate'),living=$('#living');
  let active=false,yr=744,era='唐',focus='',inView=[],timer=0,lastMap=null,frame=0,seenYear=false;
  const motion=makeMapMotion();
- let trip=null,autoplay='',previousView='';
+ let lens=null,trip=null,autoplay='',previousView='';
  const occupants=()=>poets.filter(p=>p.era===era).sort((a,b)=>life(a.name).birth-life(b.name).birth);
  function interval(a,b){return a===b?a+'年':a+'—'+b+'年'}
  function birthYear(name){return poets.find(p=>p.name===name).life.startsWith('约')?'约':''}
@@ -40,25 +40,16 @@ function makeChronicle(){
    inView=[{p,name,birth,death,main:known?events[i]:null,last:events[i]}];
    focus=name;return
   }
-  inView=occupants().filter(p=>life(p.name).birth<=yr&&life(p.name).death>=yr).map(p=>{
-   const {birth,death,events}=life(p.name);
-   const here=events.filter(r=>r[0]<=yr&&r[1]>=yr);
-   // One location is always tied to an attested interval. Never interpolate across gaps.
-   const featured={744:'洛阳',805:'永州',815:'衡阳',826:'扬州',1084:'南京',1186:'杭州'}[yr];
-   const main=here.find(r=>r[3]===featured)||here.slice().sort((a,b)=>(a[1]-a[0])-(b[1]-b[0])||a[7]-b[7])[0];
-   const last=events.filter(r=>r[1]<yr).at(-1);
-   const next=events.find(r=>r[0]>yr);
-   return {name:p.name,p,birth,death,main,here,last,next}
-  });
+  inView=lens?lens.records(yr):occupants().filter(p=>life(p.name).birth<=yr&&life(p.name).death>=yr).map(p=>yearRecord(p,life(p.name),yr));
   if(!inView.some(r=>r.name===focus))focus='';
   inView.sort((a,b)=>Number(b.birth===yr)-Number(a.birth===yr)||Number(b.death===yr)-Number(a.death===yr)||a.birth-b.birth)
  }
  function drawRuler(){
-  const {first,last,highlights,dates}=trip?.ruler||eras[era],span=last-first;
+  const {first,last,highlights,dates}=lens?.ruler||trip?.ruler||eras[era],span=last-first;
   range.max=last;range.min=first;
-  input.min=trip?first:689;input.max=trip?last:1210;
+  input.min=trip||lens?first:689;input.max=trip||lens?last:1210;
   let marks=[],stops=[first];
-  const interval=trip?10:20,margin=trip?5:13;
+  const interval=lens?(span<=12?1:span>180?60:10):trip?10:20,margin=lens?interval*.65:trip?5:13;
   for(let y=Math.ceil(first/interval)*interval;y<last;y+=interval)if(y-first>=margin&&last-y>=margin)stops.push(y);
   stops.push(last);
   for(let y=first;y<=last;y++){
@@ -103,12 +94,17 @@ function makeChronicle(){
  function redraw(reset=false){
   records();
   seenYear=true;
-  if(!trip){drawRoster();cityOptions(yearCity,yr,'按地点读诗')}
-  const bounds=trip?.ruler||eras[era];
+  if(!trip&&!lens){drawRoster();cityOptions(yearCity,yr,'按地点读诗')}
+  const bounds=lens?.ruler||trip?.ruler||eras[era];
   range.value=input.value=yr;
   range.setAttribute('aria-valuetext',era+'，公元'+yr+'年');
   $('#yearTrack').style.setProperty('--cur',100*(yr-bounds.first)/(bounds.last-bounds.first)+'%');
-  $('#yearDynasty').textContent=era;$('#yearNumber').textContent=yr;
+  $('#yearDynasty').textContent=yr>858&&yr<989?'公元':era;$('#yearNumber').textContent=yr;
+  if(lens){
+   lens.render(yr,inView,focus,dated);
+   if(reset)fit();else draw();
+   return
+  }
   if(trip){
    trip.render(yr,dated);
    for(let b of $('#moments').children)b.setAttribute('aria-current',Number(b.dataset.stop)===trip.i);
@@ -134,6 +130,7 @@ function makeChronicle(){
   living.scrollTop=0;
   if(panel==='people')listingFocus()
  }
+ living.addEventListener('click',ev=>{if(lens&&ev.target.closest('summary'))pause()});
  living.addEventListener('change',ev=>{
   if(ev.target.id==='pairFilter'){filter=ev.target.value;renderPanel();$('#pairFilter').focus()}
  });
@@ -144,8 +141,8 @@ function makeChronicle(){
  }
  function moveTo(n,person='',reset=false,stop,ms=0){
   if(series&&!series.includes(n))stopSeries();
-  n=clamp(Math.round(n),trip?.birth??689,trip?.death??1210);
-  if(n>858&&n<989)n=n<924?858:989;
+  n=clamp(Math.round(n),lens?.first??trip?.birth??689,lens?.last??trip?.death??1210);
+  if(!lens&&n>858&&n<989)n=n<924?858:989;
   const changed=(n<989?'唐':'宋')!==era;
   if(!trip&&panel==='index')panel='story';
   yr=n;era=n<989?'唐':'宋';focus=person;
@@ -155,6 +152,7 @@ function makeChronicle(){
   redraw(reset||changed);
  }
  function retain(){
+  if(lens){history.replaceState(null,'',lens.hash(yr,focus));return}
   if(trip){
    history.replaceState(null,'',trip.link(trip.i,yr));return
   }
@@ -168,10 +166,16 @@ function makeChronicle(){
   pause();stopSeries();motion.clear();cancelAnimationFrame(frame);frame=0;
   const person=poets.find(p=>p.name===q.get('journey'));
   trip=person?makeJourney(person,life(person.name)):null;
-  active=!!trip||q.has('year')||(!q.has('poet')&&!q.has('city'));
+  lens=!trip&&!q.has('city')&&!q.has('poet')?makeEncounter(q,life):null;
+  $('#eventWash').dataset.paint=$('#eventWash').innerHTML='';
+  document.body.classList.toggle('encounter',!!lens);
+  document.body.classList.toggle('is-topic',!!lens?.book);
+  $('#compareMode').setAttribute('aria-pressed',!!lens&&!lens.book);
+  $('#topicMode').setAttribute('aria-pressed',!!lens?.book);
+  active=!!lens||!!trip||q.has('year')||(!q.has('poet')&&!q.has('city'));
   document.body.classList.toggle('time-view',active);
   document.body.classList.toggle('in-journey',!!trip);
-  $('#yearsMode').setAttribute('aria-pressed',active&&!trip);$('#peopleMode').setAttribute('aria-pressed',!active||!!trip);
+  $('#yearsMode').setAttribute('aria-pressed',active&&!trip&&!lens);$('#peopleMode').setAttribute('aria-pressed',!active||!!trip);
   for(const [id,label] of [['#prevYear',trip?'上一站':'上一年'],['#nextYear',trip?'下一站':'下一年']]){
    $(id).setAttribute('aria-label',label);$(id).title=label
   }
@@ -182,7 +186,11 @@ function makeChronicle(){
    $('#hint').textContent='点击地名，读历代作品';
    return false
   }
-  if(trip){
+  if(lens){
+   panel='story';lens.bar();
+   moveTo(Number.parseInt(q.get('year'),10)||lens.home,q.get('focus')||'',true);
+   retain()
+  }else if(trip){
    const i=Number(q.get('stop'))-1;
    const y=Number.parseInt(q.get('year'),10)||trip.events[i]?.[0]||trip.birth;
    $('#captionText').textContent='邻近地点合并显示，连线仅示行迹先后。虚线表示间隔缺年或时间、地点存疑。画像为艺术想象。';
@@ -261,6 +269,32 @@ function makeChronicle(){
   if(series){series=null;seriesControls()}
  }
  function handle(b){
+  if(b.id==='compareMode'||b.dataset.duo){
+   if(b.id==='compareMode'&&lens&&!lens.book)return true;
+   const name=trip?.name||(!active&&!city?poet?.name:focus);
+   const match=pairChoices.find(([a,c])=>a===name||c===name);
+   const pair=b.dataset.duo||(match?match.slice(0,2):name?[name,'李白']:['李白','杜甫']).toString();
+   pause();location.hash=new URLSearchParams({pair,...(b.dataset.at?{year:b.dataset.at}:{})});return true
+  }
+  if(b.id==='topicMode'||b.dataset.book){
+   if(b.id==='topicMode'&&lens?.book)return true;
+   const topic=b.dataset.book||'anshi',book=topicBooks[topic],y=Number(b.dataset.at)||yr;
+   const at=y>=book.first&&y<=book.last?y:book.first;
+   if(lens?.book===book){if(yr!==at)gotoYear(at);return true}
+   pause();location.hash=new URLSearchParams({topic,year:at});return true
+  }
+  if(lens){
+   if(b.id==='yearsMode'){pause();location.hash=new URLSearchParams({year:yr});return true}
+   if(b.id==='peopleMode'){pause();openPoet(focus||lens.names[0]);return true}
+   if(b.id==='startEncounter'){pause();motion.clear();moveTo(lens.first,'',true);retain();resume();return true}
+   if(b.id==='tracksSwitch'){
+    lens.showTracks=!lens.showTracks;b.setAttribute('aria-pressed',lens.showTracks);retain();draw();return true
+   }
+   if(b.id==='eraStamp'){gotoYear(+b.dataset.jump);return true}
+   if(b.dataset.panel){pause();$('#living').scrollTop=0;return true}
+   if(b.dataset.year){gotoYear(+b.dataset.year);return true}
+   if(b.dataset.find){pause();motion.resume();focus=focus===b.dataset.find?'':b.dataset.find;redraw();retain();return true}
+  }
   if(b.dataset.journey){begin(b.dataset.journey);return true}
   if(b.id==='playChapters'){
    pause();series=chapterSelection(filter);seriesControls();
@@ -309,10 +343,16 @@ function makeChronicle(){
  }
  function updatePlay(on){
   play.querySelector('path').setAttribute('d',on?'M6 5h4v14H6zM14 5h4v14h-4z':'M7 4v16l13-8Z');
-  play.title=on?'暂停演示':trip?'播放'+trip.name+'的行迹':series?'播放故事':'播放年代演示';play.setAttribute('aria-label',play.title);
+  play.title=on?'暂停演示':lens?'播放'+lens.title:trip?'播放'+trip.name+'的行迹':series?'播放故事':'播放年代演示';play.setAttribute('aria-label',play.title);
  }
  function pause(){if(timer)motion.freeze();clearTimeout(timer);timer=0;updatePlay(false)}
  function advance(direction,playing=false){
+  if(lens){
+   const y=playing?lens.dates.find(y=>y>yr):yr+direction;
+   if(y>=lens.first&&y<=lens.last){moveTo(y,'',false,undefined,playing?1150/Number(rate.value):820);retain()}
+   else if(y!==undefined)motion.resume();
+   return
+  }
   if(series){
    const n=series[series.indexOf(yr)+direction];
    if(n) {moveTo(n,'',false,undefined,playing?1350/Number(rate.value):920);retain()}
@@ -335,16 +375,17 @@ function makeChronicle(){
   moveTo(next,focus,false,undefined,playing?1040/Number(rate.value):920);retain()
  }
  function resume(){
-  const ended=()=>series?yr===series.at(-1):trip?trip.i===trip.last:yr>=1210;
+  const ended=()=>lens?yr>=lens.last:series?yr===series.at(-1):trip?trip.i===trip.last:yr>=1210;
   if(ended()&&!motion.remaining){
-   if(series){moveTo(series[0],'',true,undefined,900);retain()}
+   if(lens){motion.clear();moveTo(lens.first,'',true);retain()}
+   else if(series){moveTo(series[0],'',true,undefined,900);retain()}
    else if(trip){motion.clear();seek(0,0)}
    else {moveTo(989,'',true,undefined,700);retain()}
   }
   motion.resume();
   const loop=()=>{
    const significant=inView.some(r=>r.birth===yr||r.death===yr);
-   const wait=series?16000:trip?(trip.i===0?1250:1520):(chapters[yr]&&panel==='story'?9500:significant?2950:1600);
+   const wait=lens?lens.wait(yr):series?16000:trip?(trip.i===0?1250:1520):(chapters[yr]&&panel==='story'?9500:significant?2950:1600);
    function step(){
     if(motion.remaining){timer=setTimeout(step,Math.max(100,motion.remaining));return}
     if(ended()){pause();return}
@@ -377,7 +418,7 @@ function makeChronicle(){
   if(ev.code==='Space'){ev.preventDefault();play.click()}
   if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault();pause();advance(ev.key==='ArrowRight'?1:-1)}
  });
- return {get active(){return active},get journey(){return trip},get previousView(){return previousView},life,biography,handle,route,plot:()=>motion.plot(inView,focus,yr,trip),pause}
+ return {get active(){return active},get journey(){return trip},get previousView(){return previousView},life,biography,handle,route,plot:()=>motion.plot(inView,focus,yr,trip,lens),pause}
 }
 
 const mapHubs=[
@@ -511,8 +552,8 @@ function settleResidents(dots,boxes,last){
  }
 }
 
-function layoutYearPins(records,year,trip,previous){
- const chapter=trip?null:chapters[year];
+function layoutYearPins(records,year,trip,previous,lens){
+ const chapter=trip?null:lens?lens.scene(year):chapters[year];
  const dots=records.map(row=>{
   const stop=row.main||row.last;
   const [,,place,cityName,,,,approx]=stop;
@@ -527,7 +568,7 @@ function layoutYearPins(records,year,trip,previous){
  const last=new Map((previous||[]).map(p=>[p.name,p]));
  if(trip)reserveResident(dots[0],dots[0].x,dots[0].y+9,boxes);
  let html='',regions='',badge='';
- const site=chapter&&storyLocation(year,dots,hubs);
+ const site=chapter&&storyLocation(year,dots,hubs,chapter);
  for(const hub of hubs){
   const {city,name}=hub;
   const side=({'武汉':'down','洛阳':'down','南京':'left','成都':'left','西安':'left'})[city]||'right';
@@ -573,6 +614,7 @@ function layoutYearPins(records,year,trip,previous){
  }
  const hint=$('#hint');
  if(dots.some(p=>p.outside))hint.textContent='点击重置，可查看全图';
+ else if(lens)hint.textContent=chapter?chapter.site+' · '+chapter.kind:dots.some(p=>p.unknown)?'问号表示上次记录':'公元 '+year+' 年';
  else if(chapter?.pair)hint.textContent=chapter.pair.join('与')+' · '+chapter.kind;
  else if(dots.some(p=>p.unknown))hint.textContent='问号表示上次有记录的地点';
  else if(trip)hint.textContent=trip.i<2?'按生平记录逐站播放':'点击沿途地名回看';
